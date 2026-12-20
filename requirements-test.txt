@@ -1,0 +1,5 @@
+# Dependencies used only by the automated worker regression tests.
+# These are not bundled into the app; the app manages its own pinned CUDA runtime.
+numpy>=1.26
+scipy>=1.12
+soundfile>=0.12
