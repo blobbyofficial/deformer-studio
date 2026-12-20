@@ -1,6 +1,6 @@
 # DeFormer Studio — Development Status
 
-**Last updated:** 20 December 2026  
+**Last updated:** 20 December 2026 14:29 UTC  
 **Repository:** https://github.com/blobbyofficial/deformer-studio  
 **Current app snapshot:** 0.2.6
 
@@ -37,10 +37,12 @@ The current Python regression suite has **22 passing tests**:
 - CUDA-build detection, runtime-version validation and explicit CPU-mode consent.
 - Monotonic model-stage progress reporting.
 
+The tests run in GitHub Actions on a Windows runner using a fake model for model-stage progress tests. These are automated regression tests; they do not establish that a real DeFormer checkpoint has run on a physical NVIDIA GPU.
+
 Run locally after restoring the source files:
 
 ```powershell
-.\restore-source.bat
+.\\restore-source.bat
 python -m unittest discover -s tests -v
 ```
 
@@ -63,7 +65,8 @@ python -m unittest discover -s tests -v
 - [x] Versioned source snapshot committed; its Git object hash was verified against the local archive.
 - [x] Fresh-clone source restoration added.
 - [x] Windows build workflow restores source and runs Python regression tests before compiling.
-- [ ] Confirm the latest GitHub Actions Windows build succeeds.
+- [x] Latest GitHub Actions Windows build succeeds: run [#44](https://github.com/blobbyofficial/deformer-studio/actions/runs/50632150582), commit `89d1bc48a7159cfaad2a6d6449e4014fb9bf72bc`. All 11 job steps passed, including worker tests, Rust release compilation, Windows ZIP packaging and artifact upload.
+- [ ] Download and inspect the CI artifact on a clean Windows environment.
 - [ ] Verify the compiled Windows executable launches on a clean Windows environment.
 - [ ] Verify a first-run managed-engine setup on Windows.
 - [ ] Verify actual CUDA inference with an NVIDIA GPU.
