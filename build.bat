@@ -2,6 +2,12 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
+call "%~dp0restore-source.bat"
+if errorlevel 1 (
+    pause
+    exit /b 1
+)
+
 rem A built DeFormer Studio EXE does not need Rust to run. Rust is only needed
 rem when building the application from source. If Cargo is absent, bootstrap a
 rem private stable Rust toolchain inside this project folder without changing
