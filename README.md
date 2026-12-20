@@ -84,8 +84,12 @@ Restore the archived source files first when working from a fresh clone:
 The progress-hook regression test uses a small fake model with the same encoder, De-Mix, decoder and 12-output-head structure as DeFormer. It verifies that all stage updates are emitted in order without needing to download the real checkpoint:
 
 ```powershell
+python -m pip install -r requirements-test.txt
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m unittest discover -s tests -v
 ```
+
+The CPU-only PyTorch package is used only by the fake-model progress regression test. It is not the app's inference engine. The app installs its own pinned CUDA-enabled PyTorch build in its private runtime.
 
 Build the Windows desktop app with:
 
