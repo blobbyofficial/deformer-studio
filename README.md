@@ -12,10 +12,12 @@ The easiest option is to download the latest `deformer-studio-windows-x64` build
 
 Alternatively, build it on Windows:
 
-1. Extract this repository.
-2. Double-click `build.bat`. If Cargo is missing, the script installs a private stable Rust toolchain under `.deformer-build-tools` without changing the global PATH.
+1. Clone or download this repository.
+2. Double-click `build.bat`. It first restores `src/main.rs`, `worker.py` and the tests from the checked-in source archive, then builds the desktop app. If Cargo is missing, the script installs a private stable Rust toolchain under `.deformer-build-tools` without changing the global PATH.
 3. If the Microsoft C++ linker is missing, install Visual Studio Build Tools with the **Desktop development with C++** workload, then run the script from an x64 Native Tools Command Prompt. See the [official Build Tools page](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 4. Find `deformer-studio.exe` in the repository folder.
+
+The source archive is `source/deformer-studio-source-0.2.6.tar.xz`. You can restore it manually with `restore-source.bat`; the build script does this automatically when the source files are missing.
 
 Rust is only needed to build the app, not to run the compiled EXE. The app's private Python runtime is separate from the Rust build toolchain.
 
@@ -55,18 +57,29 @@ The GitHub Actions workflow builds the Windows x64 executable whenever code is p
 
 ```text
 .
-├── .github/workflows/build-windows.yml  # Windows build
-├── src/main.rs                          # Rust desktop application
-├── worker.py                            # DeFormer/PyTorch inference worker
+├── .github/workflows/build-windows.yml  # Restore, test and build on Windows
+├── source/
+│   └── deformer-studio-source-0.2.6.tar.xz # Rust UI, worker and tests
+├── restore-source.bat                   # Restore source files from archive
 ├── Cargo.toml                           # Rust dependencies
-├── build.bat                            # Windows build helper
+├── build.bat                            # Restore source and build Windows app
+├── README.md                            # Setup and usage
 ├── CHECKLIST.md                         # Full 438-item feature checklist
+├── DEVELOPMENT-STATUS.md                # Active feature and verification status
 ├── CHANGELOG.md                         # Version history
 ├── THIRD-PARTY-NOTICES.md               # Upstream attribution and licensing
 └── LICENSE                              # MIT license for this wrapper
 ```
 
+The Rust and Python source files are unpacked into `src/`, `worker.py` and `tests/` by `restore-source.bat`.
+
 ## Development
+
+Restore the archived source files first when working from a fresh clone:
+
+```powershell
+.\restore-source.bat
+```
 
 The progress-hook regression test uses a small fake model with the same encoder, De-Mix, decoder and 12-output-head structure as DeFormer. It verifies that all stage updates are emitted in order without needing to download the real checkpoint:
 
