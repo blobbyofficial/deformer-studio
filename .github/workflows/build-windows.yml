@@ -10,9 +10,27 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Restore packaged source files
+        shell: pwsh
+        run: |
+          tar -xf source/deformer-studio-source-0.2.6.tar.xz -C .
+          if (!(Test-Path src/main.rs) -or !(Test-Path worker.py) -or !(Test-Path tests/test_audio_preflight.py)) {
+            throw "The source archive did not restore all expected project files."
+          }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run worker regression tests
+        run: python -m unittest discover -s tests -v
+
       - uses: dtolnay/rust-toolchain@stable
+
       - name: Build release executable
         run: cargo build --release
+
       - name: Package Windows release
         shell: pwsh
         run: |
@@ -20,6 +38,7 @@ jobs:
           Copy-Item target/release/deformer-studio.exe dist/
           Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md dist/
           Compress-Archive -Path dist/* -DestinationPath DeFormer-Studio-Windows-x64.zip -Force
+
       - name: Upload Windows release package
         uses: actions/upload-artifact@v4
         with:
