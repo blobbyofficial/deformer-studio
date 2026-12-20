@@ -1,0 +1,28 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release executable
+        run: cargo build --release
+      - name: Package Windows release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/deformer-studio.exe dist/
+          Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md dist/
+          Compress-Archive -Path dist/* -DestinationPath DeFormer-Studio-Windows-x64.zip -Force
+      - name: Upload Windows release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: deformer-studio-windows-x64
+          path: DeFormer-Studio-Windows-x64.zip
+          if-no-files-found: error
