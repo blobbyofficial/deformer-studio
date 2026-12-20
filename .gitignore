@@ -1,0 +1,28 @@
+# Rust build output
+/target/
+
+# App-managed inference runtime and generated files
+/.deformer-runtime/
+/.deformer-build-tools/
+/Separated/
+/deformer-studio.exe
+/uv.exe
+/deformer_studio.log
+*.log
+
+# Model weights are downloaded separately and must not be committed
+*.pt
+*.pth
+*.ckpt
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
