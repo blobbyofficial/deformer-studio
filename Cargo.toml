@@ -1,0 +1,21 @@
+[package]
+name = "deformer-studio"
+version = "0.2.6"
+edition = "2021"
+description = "A small Windows desktop interface for Meta's DeFormer music source separation model"
+license = "MIT"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+rfd = "0.15"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+strip = true
