@@ -1,0 +1,56 @@
+# Changelog
+
+## 0.2.6 — Managed engine validation and GPU recovery
+
+- Validate the exact `2.15.0+cu132` PyTorch build and CUDA 13.2 runtime, not just whether Python can import Torch.
+- Distinguish the managed Python/DeFormer engine from GPU readiness, so a partial environment is not shown as ready.
+- Add a lightweight **Recheck GPU** action that reruns diagnostics without reinstalling packages.
+- Clear stale diagnostic state before setup/repair so a failed repair cannot reuse old success results.
+- Use the same NVIDIA `nvidia-smi` discovery logic in startup diagnostics and inference preflight.
+- Add focused tests for the exact CUDA wheel, CPU-only Torch, wrong PyTorch version and wrong CUDA runtime.
+- Clarify that PyTorch provides the CUDA user-space runtime, while the NVIDIA display driver is a separate system prerequisite.
+
+## 0.2.5 — Managed CUDA runtime and prerequisite repair
+
+- Pin the managed engine to the explicit CUDA-enabled `torch==2.15.0+cu132` wheel instead of relying on an unqualified PyTorch version.
+- Reinstall the `torch` package during engine repair so an old CPU-only installation is replaced by the CUDA build.
+- Install a private Python 3.12 runtime through the app-managed `uv` installation; the user's global Python is not used.
+- Install NumPy, SciPy and SoundFile separately, then install the official DeFormer source with `--no-deps` to avoid resolving unused TorchAudio dependencies.
+- Replace TorchAudio resampling with SciPy polyphase resampling for both input preparation and output restoration.
+- Run a structured engine diagnostic on startup and after setup, checking package imports, PyTorch's CUDA runtime, NVIDIA driver details, GPU architecture and a real CUDA matrix-multiplication self-test.
+- Add a **Repair CUDA runtime** action and display the detected runtime, GPU and driver status in the desktop UI.
+- Explain that the PyTorch wheel supplies CUDA user-space libraries; the standalone CUDA Toolkit is not required to run this app.
+- Detect outdated/missing NVIDIA drivers and link to NVIDIA's official driver download page. Driver installation remains an explicit system-level step because it may require administrator approval and a Windows restart.
+- Let `build.bat` bootstrap a private Rust toolchain when Cargo is not installed; Rust is not required to run a compiled application.
+- Add resampling regression tests.
+
+## 0.2.4 — GPU verification and inference safeguards
+
+- CUDA is now verified with an actual GPU operation before loading the model.
+- The app no longer silently runs on CPU when CUDA is unavailable; slow CPU inference requires explicit opt-in in the UI.
+- Added NVIDIA driver/GPU diagnostics through `nvidia-smi` when available.
+- Added GPU architecture, VRAM and BF16 support information to the activity log.
+- Enabled TF32 where supported and switched inference to `torch.inference_mode()`.
+- Added explicit model-device verification so logs confirm whether the checkpoint is actually on CUDA.
+- Added detailed decoded duration/sample count diagnostics and a warning for implausible window counts on short audio.
+- Added regression tests confirming that a 10-second input creates four windows at 50% overlap.
+
+## 0.2.3 — Detailed model-stage progress
+
+- Added live progress hooks for STFT, encoder stages, De-Mix attention blocks, decoder fusion/upsampling, individual output heads and inverse STFT.
+- Added a second progress bar showing progress within the current model window alongside overall song progress.
+- Added CUDA event monitoring so GPU-stage updates are emitted after queued work has completed without forcing a device-wide synchronisation after every block.
+- Kept the original per-window elapsed-time and ETA reporting.
+
+## 0.2.2
+
+- Added a live progress bar to the desktop window.
+- Added a visible, persistent activity log.
+- Reports each inference window with progress, elapsed time and estimated remaining time.
+- Reports model, GPU, audio metadata and resampling details.
+- Reports each stem export and file size, then ZIP packaging and total elapsed time.
+- Refreshes the embedded worker on application startup so older worker files cannot suppress progress updates.
+
+## 0.2.1
+
+- Improved Windows subprocess output handling and error diagnostics.
