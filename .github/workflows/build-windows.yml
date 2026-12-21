@@ -19,6 +19,14 @@ jobs:
             throw "The source archive did not restore all expected project files."
           }
 
+      - name: Upload source snapshot for reproducible diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: deformer-studio-source-snapshot
+          path: source/deformer-studio-source-0.2.6.tar.xz
+          if-no-files-found: error
+          retention-days: 30
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -54,10 +62,3 @@ jobs:
           path: DeFormer-Studio-Windows-x64.zip
           if-no-files-found: error
 
-      - name: Upload source snapshot for reproducible diagnostics
-        uses: actions/upload-artifact@v4
-        with:
-          name: deformer-studio-source-snapshot
-          path: source/deformer-studio-source-0.2.6.tar.xz
-          if-no-files-found: error
-          retention-days: 30
