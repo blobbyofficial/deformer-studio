@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.9, merged to `main` in commit `d58ed9b`
+**Current app snapshot:** 0.2.10 candidate — explicit missing/unreadable audio input tests
 
 ## Development rule
 
@@ -11,7 +11,7 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 ## Current focus: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
-**Status:** In progress. Corrupt/unsupported/empty-file validation, the selected filename/full-path display and the required decoded metadata display are implemented and passed Windows CI. Real-device and end-to-end audio acceptance checks remain.
+**Status:** In progress. The next sub-item is confirming that missing and unreadable input files are rejected with actionable errors before inference. The worker already has the guards; this 0.2.10 change adds explicit regression coverage. The checklist item remains unchecked until Windows CI passes.
 
 ### Implemented
 
@@ -30,7 +30,13 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Surfaces corrupt and unsupported audio metadata errors as actionable preflight errors.
 - Displays the selected audio filename and its full filesystem path below the file picker. The location line wraps, is selectable/copyable, and reveals the full text on hover.
 
-### Automated verification
+### Current change — input existence and readability
+
+The inference worker rejects a path that is not a file before attempting metadata inspection. For files that exist but cannot be opened, it wraps the decoder/metadata exception in an actionable preflight error. This 0.2.10 change adds dedicated tests for both cases and requires Windows CI to find those tests before running the suite.
+
+The two tests cover a missing path and a valid-looking WAV file whose metadata reader raises `PermissionError`. The checklist requirement remains unchecked until both pass on Windows.
+
+### Existing automated verification
 
 **24 Python worker tests passed** on the Windows GitHub Actions runner, covering audio preflight, corrupt/truncated/empty inputs, sample-rate handling, CUDA checks and inference progress. The mono-input test explicitly verifies that the preflight warning says its channel will be duplicated to stereo. The low-disk-space test forces a 100-byte free-space result and confirms that preflight returns `disk_space_ok = false` with a warning.
 
