@@ -53,3 +53,11 @@ jobs:
           name: deformer-studio-windows-x64
           path: DeFormer-Studio-Windows-x64.zip
           if-no-files-found: error
+
+      - name: Upload source snapshot for reproducible diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: deformer-studio-source-snapshot
+          path: source/deformer-studio-source-0.2.6.tar.xz
+          if-no-files-found: error
+          retention-days: 30
