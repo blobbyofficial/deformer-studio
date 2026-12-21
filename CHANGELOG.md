@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.7 — Robust audio preflight
+
+- Validate standard RIFF/WAV container and chunk lengths before accepting file metadata.
+- Reject truncated WAV files instead of silently treating the shortened audio as a valid, shorter recording.
+- Add regression tests for truncated WAV and unrecognised corrupt files; the truncated-file test explicitly prevents PyTorch from being imported during preflight.
+
+
 ## 0.2.6 — Managed engine validation and GPU recovery
 
 - Validate the exact `2.15.0+cu132` PyTorch build and CUDA 13.2 runtime, not just whether Python can import Torch.
