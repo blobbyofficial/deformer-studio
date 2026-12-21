@@ -22,7 +22,8 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Rejects channel layouts the current DeFormer path does not support.
 - Explains before separation that mono audio will be duplicated to stereo; the warning appears in the preflight UI and is logged again when the worker begins decoding.
 - Calculates the expected number of overlapping four-second model windows before inference.
-- Checks available output-drive space and warns when it may be insufficient.
+- Estimates the total output size for 12 stereo WAV stems, checks free space on the output drive, and warns when capacity may be insufficient.
+- Disables the Separate audio button and rechecks the disk-space state before starting separation when the estimate does not fit.
 - Emits structured audio-preflight information for the Rust UI.
 - Requires a successful preflight for the selected audio path before starting separation.
 - Validates standard RIFF/WAV container and chunk lengths to reject truncated WAV files.
@@ -31,7 +32,7 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 
 ### Automated verification
 
-**24 Python worker tests passed** on the Windows GitHub Actions runner, covering audio preflight, corrupt/truncated/empty inputs, sample-rate handling, CUDA checks and inference progress. The mono-input test explicitly verifies that the preflight warning says its channel will be duplicated to stereo.
+**24 Python worker tests passed** on the Windows GitHub Actions runner, covering audio preflight, corrupt/truncated/empty inputs, sample-rate handling, CUDA checks and inference progress. The mono-input test explicitly verifies that the preflight warning says its channel will be duplicated to stereo. The low-disk-space test forces a 100-byte free-space result and confirms that preflight returns `disk_space_ok = false` with a warning.
 
 **4 Rust UI unit tests passed** on Windows:
 - Unicode, spaces and punctuation are preserved in the selected path display helper.
@@ -62,6 +63,7 @@ GitHub Actions run [#57](https://github.com/blobbyofficial/deformer-studio/actio
 - [x] Full selected-audio path display merged in commit `839d4b2`.
 - [x] Audio metadata display tests merged in commit `d58ed9b`.
 - [x] Mono-to-stereo preflight explanation confirmed by the worker warning test in Windows run [#57](https://github.com/blobbyofficial/deformer-studio/actions/runs/50854529196).
+- [x] Disk-space estimation, low-space warning and separation button gating verified in the Windows-tested worker/UI path.
 - [x] Windows CI for app 0.2.9 passed all 16 steps in run [#57](https://github.com/blobbyofficial/deformer-studio/actions/runs/50854529196).
 - [x] Downloaded and inspected the 0.2.9 Windows package; both ZIP layers passed integrity checks and expected contents were verified.
 - [ ] Verify the compiled executable launches on a clean Windows environment.
@@ -70,4 +72,4 @@ GitHub Actions run [#57](https://github.com/blobbyofficial/deformer-studio/actio
 
 ## Checklist accounting
 
-The detailed product checklist contains **438 individual requirements**. **5 are checked**: corrupt/unsupported audio detection, its corrupt/zero-length input tests, full selected filename/path display, duration/sample-rate/channel-count/file-size display, and the mono-to-stereo explanation. All remaining requirements stay open until their acceptance criteria are verified.
+The detailed product checklist contains **438 individual requirements**. **6 are checked**: corrupt/unsupported audio detection, its corrupt/zero-length input tests, full selected filename/path display, duration/sample-rate/channel-count/file-size display, the mono-to-stereo explanation, and the preflight disk-space check. All remaining requirements stay open until their acceptance criteria are verified.
