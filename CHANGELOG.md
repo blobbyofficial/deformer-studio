@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.10 — Validate audio input readability
+
+- Add explicit preflight regression coverage for missing input paths.
+- Add regression coverage for files that exist but cannot be opened for audio metadata.
+- Surface unreadable-input failures as actionable preflight errors before inference can start.
+
+
 ## 0.2.9 — Explicit audio metadata display coverage
 
 - Keep the preflight metadata table driven by one presentation helper so its fields are consistent and testable.
