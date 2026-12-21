@@ -31,6 +31,15 @@ jobs:
           if (!(Select-String -Path tests/test_audio_preflight.py -Pattern 'def test_truncated_wav_is_rejected_before_inference_imports' -Quiet)) {
             throw "The truncated WAV regression test was not applied."
           }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn audio_path_display\\(path: &Path\\)' -Quiet)) {
+            throw "The full audio-path display patch was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn audio_path_display_preserves_unicode_spaces_and_punctuation' -Quiet)) {
+            throw "The Unicode path display regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn audio_path_display_does_not_truncate_long_paths' -Quiet)) {
+            throw "The long path display regression test was not applied."
+          }
 
       - name: Upload source snapshot for reproducible diagnostics
         uses: actions/upload-artifact@v4
@@ -60,6 +69,9 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust UI unit tests
+        run: cargo test
 
       - name: Build release executable
         run: cargo build --release
