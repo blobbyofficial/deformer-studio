@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.10, merged to `main` in commit `b03ba59`
+**Current app snapshot:** 0.2.11 candidate — single-file audio drag-and-drop import
 
 ## Development rule
 
@@ -11,11 +11,12 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 ## Current focus: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
-**Status:** In progress. Input existence/readability, corrupt/unsupported input rejection, metadata display, selected path display, mono-conversion explanation and disk-space preflight have automated Windows CI coverage. Real-device and end-to-end audio acceptance checks remain.
+**Status:** In progress. The 0.2.11 candidate adds single-file drag-and-drop import for the same supported formats as the native picker. Its Windows regression tests and release build are awaiting CI verification. Other completed preflight items and real-device acceptance checks remain as recorded below.
 
 ### Implemented
 
 - Provides a native **Choose audio…** file-picker button filtered to WAV, FLAC, AIFF/AIF and OGG. It is disabled while the app is busy and clears stale preflight/output state when a new file is selected.
+- The 0.2.11 candidate accepts one WAV, FLAC, AIFF or OGG file dropped anywhere over the app window. It shows a drop hint, uses the same selection/preflight path as the native picker, and gives explicit feedback for unsupported, multi-file or busy-state drops.
 - Validates that the selected input exists and is a regular file before attempting metadata inspection.
 - Surfaces audio metadata read failures as actionable preflight errors before inference.
 - Rejects empty files, unsupported audio and corrupt metadata before inference starts.
@@ -29,7 +30,13 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Emits structured audio-preflight information for the Rust UI.
 - Requires a successful preflight for the selected audio path before starting separation.
 
-### Automated verification
+### Current change — audio drag-and-drop
+
+The 0.2.11 candidate reads the OS-level dropped-file event from egui, accepts one path with a supported audio extension, and sends it through the same selection method as the native file picker. This clears the old preflight and output state before starting a new preflight. While a file is dragged over the window, the audio panel shows a visible drop hint. Multiple-file drops are explicitly declined because the queue/multi-file import feature is not implemented; unsupported file extensions get a format-specific message. Drops received while the app is busy are ignored and logged.
+
+Two Rust tests cover the supported extensions (including uppercase extensions) and reject MP3/M4A/text/no-extension paths. The Windows workflow asserts that the handler, drop hint, validator and tests exist. The checklist item remains unchecked until CI passes.
+
+### Existing automated verification
 
 **26 Python worker tests passed** on the Windows GitHub Actions runner. These include dedicated regressions for:
 - A missing audio path being rejected before metadata inspection.

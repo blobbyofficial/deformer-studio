@@ -49,6 +49,21 @@ jobs:
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern '.selectable(true)' -Quiet)) {
             throw "The audio path label is not selectable."
           }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn is_supported_audio_path(path: &Path) -> bool' -Quiet)) {
+            throw "The audio drop format validator was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn accepts_all_audio_formats_offered_by_the_file_picker' -Quiet)) {
+            throw "The supported audio drop format test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn rejects_formats_the_audio_picker_does_not_offer' -Quiet)) {
+            throw "The unsupported audio drop format test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'input.raw.dropped_files.clone()' -Quiet)) {
+            throw "The OS file drop handler was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'Drop one WAV, FLAC, AIFF or OGG file here to import it.' -Quiet)) {
+            throw "The audio drop affordance was not applied."
+          }
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_metadata_rows(info: &AudioPreflight)' -Quiet)) {
             throw "The audio metadata display helper was not applied."
           }

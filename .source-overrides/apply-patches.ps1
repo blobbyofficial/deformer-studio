@@ -379,3 +379,164 @@ mod audio_metadata_display_tests {
 
 [System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
 Write-Output "Applied the testable audio metadata display patch."
+
+
+# Accept a single supported audio file dropped onto the desktop app.
+$mainPath = Join-Path $repoRoot 'src\main.rs'
+if (!(Test-Path -LiteralPath $mainPath)) {
+    throw "The restored Rust application source is missing."
+}
+$main = [System.IO.File]::ReadAllText($mainPath)
+$main = $main.Replace(([string][char]13 + [string][char]10), $newline)
+
+if (!$main.Contains('fn is_supported_audio_path(path: &Path) -> bool {')) {
+    $helper = @'
+fn is_supported_audio_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "wav" | "flac" | "aiff" | "aif" | "ogg"
+            )
+        })
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod audio_drag_and_drop_tests {
+    use super::{is_supported_audio_path, PathBuf};
+
+    #[test]
+    fn accepts_all_audio_formats_offered_by_the_file_picker() {
+        for name in ["track.wav", "track.FLAC", "track.aiff", "track.aif", "track.ogg"] {
+            assert!(is_supported_audio_path(&PathBuf::from(name)), "{name}");
+        }
+    }
+
+    #[test]
+    fn rejects_formats_the_audio_picker_does_not_offer() {
+        for name in ["track.mp3", "track.m4a", "notes.txt", "track"] {
+            assert!(!is_supported_audio_path(&PathBuf::from(name)), "{name}");
+        }
+    }
+}
+
+'@
+    $helper = $helper.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $helperAnchor = 'fn audio_path_display(path: &Path) -> String {' + $newline
+    if (!$main.Contains($helperAnchor)) {
+        throw "Could not find the audio path helper insertion point in src/main.rs."
+    }
+    $main = $main.Replace($helperAnchor, $helper + $helperAnchor)
+}
+
+if (!$main.Contains('fn select_audio_file(&mut self, path: PathBuf, source: &str) {')) {
+    $selectionMethod = @'
+    fn select_audio_file(&mut self, path: PathBuf, source: &str) {
+        self.selected_audio = Some(path.clone());
+        self.audio_preflight = None;
+        self.output_dir = None;
+        self.last_error = None;
+        self.logs.push(format!("Selected audio via {source}: {}", path.display()));
+
+        if self.engine_ready {
+            self.start_audio_preflight();
+        } else {
+            self.status = String::from("Audio selected. Install the engine to inspect it.");
+        }
+    }
+
+'@
+    $selectionMethod = $selectionMethod.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $separationAnchor = '    fn start_separation(&mut self) {' + $newline
+    if (!$main.Contains($separationAnchor)) {
+        throw "Could not find the DeFormer separation method insertion point."
+    }
+    $main = $main.Replace($separationAnchor, $selectionMethod + $separationAnchor)
+}
+
+$pickerOld = @'
+                        {
+                            self.selected_audio = Some(path);
+                            self.audio_preflight = None;
+                            self.output_dir = None;
+                            self.last_error = None;
+                            if self.engine_ready {
+                                self.start_audio_preflight();
+                            } else {
+                                self.status = String::from("Audio selected. Install the engine to inspect it.");
+                            }
+                        }
+'@
+$pickerNew = @'
+                        {
+                            self.select_audio_file(path, "file picker");
+                        }
+'@
+$pickerOld = $pickerOld.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+$pickerNew = $pickerNew.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+if ($main.Contains($pickerOld)) {
+    $main = $main.Replace($pickerOld, $pickerNew)
+} elseif (!$main.Contains('self.select_audio_file(path, "file picker");')) {
+    throw "Could not find the audio picker selection block."
+}
+
+$updateStart = '    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {' + $newline
+$dropHandler = @'
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let hovering_external_file = ctx.input(|input| !input.raw.hovered_files.is_empty());
+        let dropped_files = ctx.input(|input| input.raw.dropped_files.clone());
+        if !dropped_files.is_empty() {
+            if self.state == AppState::Busy {
+                self.logs.push(String::from("Ignored a dropped file because the app is busy."));
+            } else if dropped_files.len() != 1 {
+                self.status = String::from("Drop one audio file at a time. Multi-file importing is not supported yet.");
+                self.last_error = Some(self.status.clone());
+            } else if let Some(path) = dropped_files[0].path.clone() {
+                if is_supported_audio_path(&path) {
+                    self.select_audio_file(path, "drag and drop");
+                } else {
+                    self.status = String::from("Unsupported audio format. Drop a WAV, FLAC, AIFF or OGG file.");
+                    self.last_error = Some(self.status.clone());
+                }
+            } else {
+                self.status = String::from("Could not access the dropped file path. Use Choose audio… instead.");
+                self.last_error = Some(self.status.clone());
+            }
+        }
+'@
+$dropHandler = $dropHandler.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+if (!$main.Contains('let hovering_external_file = ctx.input(|input| !input.raw.hovered_files.is_empty());')) {
+    if (!$main.Contains($updateStart)) {
+        throw "Could not find the desktop update method insertion point."
+    }
+    $main = $main.Replace($updateStart, $dropHandler + $newline)
+}
+
+$repaintAnchor = '        if self.state == AppState::Busy {' + $newline + '            ctx.request_repaint_after(Duration::from_millis(150));' + $newline + '        }' + $newline
+$repaintReplacement = $repaintAnchor + $newline
+if (!$main.Contains('let hovering_external_file = ctx.input(|input| !input.raw.hovered_files.is_empty());')) {
+    throw "The drop handler was not inserted."
+}
+if (!$main.Contains('Drop one WAV, FLAC, AIFF or OGG file here to import it.')) {
+    $visualCue = @'
+                ui.heading("1. Audio file");
+                ui.add_space(6.0);
+                if hovering_external_file {
+                    ui.colored_label(
+                        egui::Color32::LIGHT_BLUE,
+                        egui::RichText::new("Drop one WAV, FLAC, AIFF or OGG file here to import it.").strong(),
+                    );
+                }
+'@
+    $visualCue = $visualCue.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $headingAnchor = '                ui.heading("1. Audio file");' + $newline + '                ui.add_space(6.0);' + $newline
+    if (!$main.Contains($headingAnchor)) {
+        throw "Could not find the audio picker heading for the drop affordance."
+    }
+    $main = $main.Replace($headingAnchor, $visualCue)
+}
+
+[System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+Write-Output "Applied single-file audio drag-and-drop support."
