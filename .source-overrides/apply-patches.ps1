@@ -166,3 +166,90 @@ if (!$tests.Contains('def test_truncated_wav_is_rejected_before_inference_import
 
 [System.IO.File]::WriteAllText($testPath, $tests, $utf8NoBom)
 Write-Output "Applied the WAV integrity preflight patch."
+
+
+# Keep the selected source path visible in the app, not just its basename.
+$mainPath = Join-Path $repoRoot 'src\main.rs'
+if (!(Test-Path -LiteralPath $mainPath)) {
+    throw "The restored Rust application source is missing."
+}
+$main = [System.IO.File]::ReadAllText($mainPath)
+$main = $main.Replace(([string][char]13 + [string][char]10), $newline)
+
+if (!$main.Contains('fn audio_path_display(path: &Path) -> String {')) {
+    $oldSelection = @'
+                    match &self.selected_audio {
+                        Some(path) => ui.label(path.file_name().and_then(|s| s.to_str()).unwrap_or("Selected audio")),
+                        None => ui.label(egui::RichText::new("No audio selected").color(egui::Color32::GRAY)),
+                    };
+                });
+'@
+    $newSelection = @'
+                    match &self.selected_audio {
+                        Some(path) => ui.label(path.file_name().and_then(|s| s.to_str()).unwrap_or("Selected audio")),
+                        None => ui.label(egui::RichText::new("No audio selected").color(egui::Color32::GRAY)),
+                    };
+                });
+                if let Some(path) = &self.selected_audio {
+                    let full_path = audio_path_display(path);
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(format!("Location: {full_path}"))
+                                .small()
+                                .color(egui::Color32::GRAY),
+                        )
+                        .wrap()
+                        .selectable(true),
+                    )
+                    .on_hover_text(&full_path);
+                }
+'@
+    $oldSelection = $oldSelection.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+    $newSelection = $newSelection.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+    if (!$main.Contains($oldSelection)) {
+        throw "Could not find the selected-audio UI block in src/main.rs."
+    }
+    $main = $main.Replace($oldSelection, $newSelection)
+
+    $helper = @'
+fn audio_path_display(path: &Path) -> String {
+    // PathBuf keeps the operating-system path intact; convert only for display.
+    // This preserves ordinary Unicode names and does not shorten long paths.
+    path.to_string_lossy().into_owned()
+}
+
+#[cfg(test)]
+mod audio_path_display_tests {
+    use super::{audio_path_display, PathBuf};
+
+    #[test]
+    fn audio_path_display_preserves_unicode_spaces_and_punctuation() {
+        let original = r"C:\Audio Imports\東京 - café\mix #2.wav";
+        assert_eq!(audio_path_display(&PathBuf::from(original)), original);
+    }
+
+    #[test]
+    fn audio_path_display_does_not_truncate_long_paths() {
+        let mut path = PathBuf::from(r"C:\Audio Imports");
+        for index in 0..8 {
+            path.push(format!("long directory {index:02} {}", "x".repeat(30)));
+        }
+        path.push("very long mixdown.wav");
+
+        let displayed = audio_path_display(&path);
+        assert!(displayed.len() > 260, "expected a path longer than MAX_PATH");
+        assert!(displayed.ends_with("very long mixdown.wav"));
+    }
+}
+
+'@
+    $helper = $helper.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $mainAnchor = 'fn main() -> eframe::Result<()> {' + $newline
+    if (!$main.Contains($mainAnchor)) {
+        throw "Could not find the Rust main() insertion point."
+    }
+    $main = $main.Replace($mainAnchor, $helper + $mainAnchor)
+}
+
+[System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+Write-Output "Applied the full audio-path display patch."
