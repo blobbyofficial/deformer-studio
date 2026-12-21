@@ -198,7 +198,8 @@ if (!$main.Contains('fn audio_path_display(path: &Path) -> String {')) {
                                 .small()
                                 .color(egui::Color32::GRAY),
                         )
-                        .wrap(),
+                        .wrap()
+                        .selectable(true),
                     )
                     .on_hover_text(&full_path);
                 }
