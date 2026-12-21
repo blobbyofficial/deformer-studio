@@ -53,7 +53,7 @@
 - [x] **P0** Detect unsupported or corrupt audio before starting inference.
 - [x] **P0** Show duration, sample rate, channel count and file size.
 - [x] **P0** Explain when mono audio will be duplicated to stereo.
-- [ ] **P0** Check available disk space before creating large outputs.
+- [x] **P0** Check available disk space before creating large outputs.
 - [ ] **P0** Warn when the selected file is unusually large or long.
 - [ ] **P0** Prevent accidental selection of the same file multiple times in one queue unless duplicates are deliberately allowed.
 - [ ] **P1** Support importing multiple files in one operation.
