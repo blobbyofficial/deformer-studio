@@ -46,7 +46,7 @@
 
 ## 3. Audio importing and preflight checks
 
-- [x] **P0** Support drag-and-drop audio importing.
+- [ ] **P0** Support drag-and-drop audio importing.
 - [x] **P0** Provide a normal file-picker button.
 - [x] **P0** Display the selected filename and full path.
 - [x] **P0** Validate that the input file exists and can be read.
