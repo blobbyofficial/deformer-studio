@@ -49,7 +49,7 @@
 - [ ] **P0** Support drag-and-drop audio importing.
 - [ ] **P0** Provide a normal file-picker button.
 - [x] **P0** Display the selected filename and full path.
-- [ ] **P0** Validate that the input file exists and can be read.
+- [x] **P0** Validate that the input file exists and can be read.
 - [x] **P0** Detect unsupported or corrupt audio before starting inference.
 - [x] **P0** Show duration, sample rate, channel count and file size.
 - [x] **P0** Explain when mono audio will be duplicated to stereo.
