@@ -1,6 +1,6 @@
 [package]
 name = "deformer-studio"
-version = "0.2.9"
+version = "0.2.10
 edition = "2021"
 description = "A small Windows desktop interface for Meta's DeFormer music source separation model"
 license = "MIT"
