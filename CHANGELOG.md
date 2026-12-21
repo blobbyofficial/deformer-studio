@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.9 — Explicit audio metadata display coverage
+
+- Keep the preflight metadata table driven by one presentation helper so its fields are consistent and testable.
+- Add Rust regression tests for decoded duration, sample rate, channel count and human-readable file size.
+- Keep audio format and preflight estimates visible alongside the required source metadata.
+
+
 ## 0.2.8 — Show full selected audio path
 
 - Keep the selected audio filename and show its full filesystem location directly below the file picker.
