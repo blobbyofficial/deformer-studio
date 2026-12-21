@@ -26,7 +26,7 @@ Rust is only needed to build the app, not to run the compiled EXE. The app's pri
 1. Download a DeFormer checkpoint from <https://huggingface.co/facebook/DeFormer> after meeting any access requirements shown there. `deformer_s.pt` is a good starting point.
 2. Put `deformer_s.pt` beside `deformer-studio.exe`, or use **Choose .pt file…** in the app.
 3. Open DeFormer Studio and click **Install engine automatically**. This downloads a private Python 3.12 runtime, the exact CUDA-enabled PyTorch 2.15.0+cu132 wheel, NumPy, SciPy, SoundFile and the official DeFormer source. It does not use your system Python.
-4. Choose a WAV, FLAC, AIFF or OGG audio file. The selected filename and full location are shown below the picker; long paths wrap, and hovering the location shows the full text.
+4. Choose a WAV, FLAC, AIFF or OGG audio file. The selected filename and full location are shown below the picker; long paths wrap, the location text can be selected and copied, and hovering it shows the full text.
 5. Click **Separate audio**.
 
 The app saves the 12 WAV stems and a ZIP file under `Separated` next to the executable. Its activity panel shows model loading, audio preparation, live inference-stage progress, stem exports and ZIP creation. During inference it reports STFT analysis, each encoder stage, each De-Mix attention block, decoder fusion/upsampling, all 12 output heads and inverse STFT. The app displays both overall song progress and a separate progress bar for the current model window. Each run also writes `deformer_studio.log` beside the output.
