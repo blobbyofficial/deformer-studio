@@ -50,7 +50,7 @@
 - [ ] **P0** Provide a normal file-picker button.
 - [ ] **P0** Display the selected filename and full path.
 - [ ] **P0** Validate that the input file exists and can be read.
-- [ ] **P0** Detect unsupported or corrupt audio before starting inference.
+- [x] **P0** Detect unsupported or corrupt audio before starting inference.
 - [ ] **P0** Show duration, sample rate, channel count and file size.
 - [ ] **P0** Explain when mono audio will be duplicated to stereo.
 - [ ] **P0** Check available disk space before creating large outputs.
@@ -415,7 +415,7 @@
 - [ ] **P0** Test path handling with spaces, Unicode and long filenames.
 - [ ] **P0** Test missing checkpoint detection.
 - [ ] **P0** Test invalid and corrupt checkpoint handling.
-- [ ] **P0** Test unsupported, corrupt and zero-length audio inputs.
+- [x] **P0** Test unsupported, corrupt and zero-length audio inputs.
 - [ ] **P0** Test settings load, save, defaults and corrupt settings recovery.
 - [ ] **P0** Test worker message parsing with malformed and partial messages.
 - [ ] **P0** Test log rotation and log file permissions.

@@ -45,5 +45,15 @@ if not exist "tests\test_audio_preflight.py" (
     exit /b 1
 )
 
+if not exist "%~dp0.source-overrides\apply-patches.ps1" (
+    echo The maintained source patch is missing.
+    exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0.source-overrides\apply-patches.ps1"
+if errorlevel 1 (
+    echo Could not apply the maintained source patch.
+    exit /b 1
+)
+
 echo Source files are ready.
 exit /b 0

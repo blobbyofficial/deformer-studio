@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
   build:
@@ -19,11 +21,26 @@ jobs:
             throw "The source archive did not restore all expected project files."
           }
 
+      - name: Apply maintained source patches
+        shell: pwsh
+        run: |
+          & ./.source-overrides/apply-patches.ps1
+          if (!(Select-String -Path worker.py -Pattern 'def _validate_riff_wave_container\(' -Quiet)) {
+            throw "The WAV preflight patch was not applied."
+          }
+          if (!(Select-String -Path tests/test_audio_preflight.py -Pattern 'def test_truncated_wav_is_rejected_before_inference_imports' -Quiet)) {
+            throw "The truncated WAV regression test was not applied."
+          }
+
       - name: Upload source snapshot for reproducible diagnostics
         uses: actions/upload-artifact@v4
         with:
           name: deformer-studio-source-snapshot
-          path: source/deformer-studio-source-0.2.6.tar.xz
+          path: |
+            src/
+            worker.py
+            tests/
+            .source-overrides/apply-patches.ps1
           if-no-files-found: error
           retention-days: 30
 

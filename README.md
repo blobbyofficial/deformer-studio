@@ -2,7 +2,7 @@
 
 A small Windows desktop app for separating a song into 12 instrument stems with Meta's [DeFormer](https://github.com/facebookresearch/DeFormer) model.
 
-The interface and app management are written in Rust (current wrapper version: 0.2.6). The official DeFormer model runs through PyTorch in a private Python environment that the app installs for itself. This keeps the model compatible with its official `.pt` checkpoints and does not depend on the Python already installed on your PC.
+The interface and app management are written in Rust (current wrapper version: 0.2.7). The official DeFormer model runs through PyTorch in a private Python environment that the app installs for itself. This keeps the model compatible with its official `.pt` checkpoints and does not depend on the Python already installed on your PC.
 
 > **Project status:** Early prototype. The app can install its inference engine, load a local checkpoint, separate one audio file, show live progress and save the 12 WAV stems. The [438-item feature checklist](CHECKLIST.md) describes the remaining work; unchecked items are not implemented or verified yet.
 
@@ -17,7 +17,7 @@ Alternatively, build it on Windows:
 3. If the Microsoft C++ linker is missing, install Visual Studio Build Tools with the **Desktop development with C++** workload, then run the script from an x64 Native Tools Command Prompt. See the [official Build Tools page](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 4. Find `deformer-studio.exe` in the repository folder.
 
-The source archive is `source/deformer-studio-source-0.2.6.tar.xz`. You can restore it manually with `restore-source.bat`; the build script does this automatically when the source files are missing.
+The source archive is `source/deformer-studio-source-0.2.6.tar.xz`. You can restore it manually with `restore-source.bat`; the build script does this automatically when the source files are missing. The restore step then applies `.source-overrides/apply-patches.ps1`, which contains maintained changes layered on top of the archived baseline.
 
 Rust is only needed to build the app, not to run the compiled EXE. The app's private Python runtime is separate from the Rust build toolchain.
 
@@ -60,6 +60,8 @@ The GitHub Actions workflow builds the Windows x64 executable whenever code is p
 ├── .github/workflows/build-windows.yml  # Restore, test and build on Windows
 ├── source/
 │   └── deformer-studio-source-0.2.6.tar.xz # Rust UI, worker and tests
+├── .source-overrides/
+│   └── apply-patches.ps1                 # Maintained worker/test updates layered on the baseline
 ├── restore-source.bat                   # Restore source files from archive
 ├── Cargo.toml                           # Rust dependencies
 ├── build.bat                            # Restore source and build Windows app
@@ -71,7 +73,7 @@ The GitHub Actions workflow builds the Windows x64 executable whenever code is p
 └── LICENSE                              # MIT license for this wrapper
 ```
 
-The Rust and Python source files are unpacked into `src/`, `worker.py` and `tests/` by `restore-source.bat`.
+The Rust and Python source files are unpacked into `src/`, `worker.py` and `tests/` by `restore-source.bat`. The source overlay is applied by both the local restore script and GitHub Actions before tests or compilation.
 
 ## Development
 
