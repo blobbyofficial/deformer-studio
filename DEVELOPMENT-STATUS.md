@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.8 candidate — full selected-audio path display
+**Current app snapshot:** 0.2.8, merged to `main` in commit `839d4b2`
 
 ## Development rule
 
@@ -11,9 +11,9 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 ## Current focus: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
-**Status:** In progress. Corrupt/unsupported/empty-file validation is implemented and passed Windows CI. The current sub-item is displaying the full selected audio path; its Windows Rust tests are awaiting CI verification.
+**Status:** In progress. Corrupt/unsupported/empty-file validation and the selected filename/full-path display are implemented. Both changes have passed Windows CI. Real-device and end-to-end audio acceptance checks remain.
 
-### Already implemented
+### Implemented
 
 - Validates that the selected input exists and is non-empty.
 - Reads audio metadata and reports duration, sample rate, channel count and frame count before inference.
@@ -25,30 +25,19 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Requires a successful preflight for the selected audio path before starting separation.
 - Validates standard RIFF/WAV container and chunk lengths to reject truncated WAV files.
 - Surfaces corrupt and unsupported audio metadata errors as actionable preflight errors.
+- Displays the selected audio filename and its full filesystem path below the file picker. The location line wraps, is selectable/copyable, and reveals the full text on hover.
 
-### Current change — selected filename and full path
+### Automated verification
 
-The 0.2.8 candidate adds a wrapped, selectable location line directly below the selected filename. Users can copy its text, and hovering the line reveals the complete path. The rendering helper uses the full path display string instead of shortening it to a basename.
+**24 Python worker tests passed** on the Windows GitHub Actions runner, covering audio preflight, corrupt/truncated/empty inputs, sample-rate handling, CUDA checks and inference progress.
 
-Two Rust unit tests are added:
-- Unicode, spaces and punctuation are preserved in the displayed path.
-- A path string longer than 260 characters is not shortened.
+**2 Rust UI unit tests passed** on the Windows runner:
+- Unicode, spaces and punctuation are preserved in the path display helper.
+- A path string longer than 260 characters is not truncated.
 
-These tests validate the path text formatter; they do not yet prove that the Windows file picker and filesystem can open every long path. The tests and Windows compilation are wired into GitHub Actions. The checklist requirement remains unchecked until the Windows workflow passes.
+GitHub Actions run [#53](https://github.com/blobbyofficial/deformer-studio/actions/runs/50790290585) completed successfully: all 16 workflow steps passed, including source restoration, patch application, Python worker tests, Rust UI tests, release compilation, Windows ZIP packaging and artifact upload. The generated 0.2.8 ZIP was downloaded and its archive integrity and expected executable/licence/documentation contents were checked.
 
-### Existing automated evidence
-
-The Python worker regression suite has **24 passing tests**, including:
-- Audio metadata, empty-file and unsupported-channel validation.
-- Mono-input and low-disk-space warnings.
-- Machine-readable preflight output.
-- Expected window calculations for short and long audio.
-- Sample-rate conversion and duration preservation.
-- Truncated RIFF/WAV rejection and unrecognised corrupt audio rejection.
-- A regression guard proving truncated WAV rejection occurs before PyTorch import.
-- CUDA build validation, explicit CPU-mode consent and monotonic progress reporting.
-
-GitHub Actions run [#48](https://github.com/blobbyofficial/deformer-studio/actions/runs/50788165673) passed all Windows workflow steps for app 0.2.7, including source restoration, patch application, 24 Python tests, Rust release compilation, packaging and artifact upload.
+**Scope caveat:** the Rust path tests exercise display formatting. They do not prove that the Windows file picker and filesystem can open every long path. That remains an end-to-end acceptance test.
 
 ### Still required before audio import/preflight can be marked complete
 
@@ -60,19 +49,21 @@ GitHub Actions run [#48](https://github.com/blobbyofficial/deformer-studio/actio
 - [ ] Confirm displayed duration and window count match decoded file metadata.
 - [ ] Confirm a valid file proceeds from preflight into real checkpoint inference on the user's RTX 5060.
 
-**Do not start the next feature until the active item and the remaining audio-import acceptance checks are verified.**
+**Do not start the next feature until the remaining audio-import acceptance checks pass or are explicitly recorded as unsupported.**
 
 ## Repository and build status
 
 - [x] Public repository and documentation established.
 - [x] Versioned source snapshot and fresh-clone source restoration are in place.
 - [x] Windows workflow applies the maintained source overlay before tests and compilation.
-- [x] Windows build and packaging passed for app 0.2.7 in run [#48](https://github.com/blobbyofficial/deformer-studio/actions/runs/50788165673).
-- [ ] Verify the 0.2.8 selected-path UI and Rust unit tests on Windows.
+- [x] Corrupt/truncated audio preflight fix merged in commit `55ddcff`.
+- [x] Full selected-audio path display merged in commit `839d4b2`.
+- [x] Windows CI for app 0.2.8 passed all 16 steps in run [#53](https://github.com/blobbyofficial/deformer-studio/actions/runs/50790290585).
+- [x] Downloaded and inspected the 0.2.8 Windows package; ZIP integrity and expected contents verified.
 - [ ] Verify the compiled executable launches on a clean Windows environment.
 - [ ] Verify first-run managed-engine setup on Windows.
 - [ ] Verify actual CUDA inference with an NVIDIA GPU.
 
 ## Checklist accounting
 
-The detailed product checklist contains **438 individual requirements**. The current full-path display requirement remains unchecked until the new Windows tests pass. Remaining requirements stay open until their acceptance criteria are verified.
+The detailed product checklist contains **438 individual requirements**. **3 are checked**: corrupt/unsupported audio detection, its corrupt/zero-length input tests, and full selected filename/path display. All remaining requirements stay open until their acceptance criteria are verified.
