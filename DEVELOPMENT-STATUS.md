@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.9 candidate — verified audio metadata display
+**Current app snapshot:** 0.2.9, merged to `main` in commit `d58ed9b`
 
 ## Development rule
 
@@ -11,12 +11,14 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 ## Current focus: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
-**Status:** In progress. Corrupt/unsupported/empty-file validation and the selected filename/full-path display are implemented. Both changes have passed Windows CI. Real-device and end-to-end audio acceptance checks remain.
+**Status:** In progress. Corrupt/unsupported/empty-file validation, the selected filename/full-path display and the required decoded metadata display are implemented and passed Windows CI. Real-device and end-to-end audio acceptance checks remain.
 
 ### Implemented
 
 - Validates that the selected input exists and is non-empty.
-- Reads audio metadata and reports duration, sample rate, channel count and frame count before inference.
+- Reads audio metadata and reports duration, sample rate, channel count, frame count and source file size before inference.
+- Displays duration, audio format/subtype, sample rate, channels and file size in the preflight table.
+- Displays the estimated model-window count, estimated output size and available disk space.
 - Rejects channel layouts the current DeFormer path does not support.
 - Warns when mono audio will be duplicated to stereo.
 - Calculates the expected number of overlapping four-second model windows before inference.
@@ -27,23 +29,17 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Surfaces corrupt and unsupported audio metadata errors as actionable preflight errors.
 - Displays the selected audio filename and its full filesystem path below the file picker. The location line wraps, is selectable/copyable, and reveals the full text on hover.
 
-### Current change — decoded audio metadata display
-
-The existing preflight already returns duration, sample rate, channels and file size and displays them in the UI. This 0.2.9 change moves the metadata rows into a single presentation helper and adds focused Rust tests so those four required values cannot silently disappear during future UI edits. The checklist item remains unchecked until the new Windows tests pass.
-
-The two new Rust tests assert duration formatting, the sample rate, channel count, human-readable file size, audio format and the existing preflight estimate rows.
-
-### Existing automated verification
+### Automated verification
 
 **24 Python worker tests passed** on the Windows GitHub Actions runner, covering audio preflight, corrupt/truncated/empty inputs, sample-rate handling, CUDA checks and inference progress.
 
-**2 Rust UI unit tests passed** on the Windows runner:
-- Unicode, spaces and punctuation are preserved in the path display helper.
-- A path string longer than 260 characters is not truncated.
+**4 Rust UI unit tests passed** on Windows:
+- Unicode, spaces and punctuation are preserved in the selected path display helper.
+- Path display does not truncate path strings longer than 260 characters.
+- Duration, sample rate, channel count and human-readable source file size are present in the audio metadata table.
+- Audio format and preflight estimate rows remain present alongside the required metadata.
 
-GitHub Actions run [#53](https://github.com/blobbyofficial/deformer-studio/actions/runs/50790290585) completed successfully: all 16 workflow steps passed, including source restoration, patch application, Python worker tests, Rust UI tests, release compilation, Windows ZIP packaging and artifact upload. The generated 0.2.8 ZIP was downloaded and its archive integrity and expected executable/licence/documentation contents were checked.
-
-**Scope caveat:** the Rust path tests exercise display formatting. They do not prove that the Windows file picker and filesystem can open every long path. That remains an end-to-end acceptance test.
+GitHub Actions run [#57](https://github.com/blobbyofficial/deformer-studio/actions/runs/50854529196) completed successfully: all 16 workflow steps passed, including source restoration, patch application, 24 Python worker tests, four Rust UI tests, release compilation, Windows ZIP packaging and artifact upload. The generated 0.2.9 package was downloaded and both the artifact wrapper and inner Windows ZIP passed integrity checks; the inner archive contains the executable, licence, README and third-party notices.
 
 ### Still required before audio import/preflight can be marked complete
 
@@ -64,12 +60,13 @@ GitHub Actions run [#53](https://github.com/blobbyofficial/deformer-studio/actio
 - [x] Windows workflow applies the maintained source overlay before tests and compilation.
 - [x] Corrupt/truncated audio preflight fix merged in commit `55ddcff`.
 - [x] Full selected-audio path display merged in commit `839d4b2`.
-- [x] Windows CI for app 0.2.8 passed all 16 steps in run [#53](https://github.com/blobbyofficial/deformer-studio/actions/runs/50790290585).
-- [x] Downloaded and inspected the 0.2.8 Windows package; ZIP integrity and expected contents verified.
+- [x] Audio metadata display tests merged in commit `d58ed9b`.
+- [x] Windows CI for app 0.2.9 passed all 16 steps in run [#57](https://github.com/blobbyofficial/deformer-studio/actions/runs/50854529196).
+- [x] Downloaded and inspected the 0.2.9 Windows package; both ZIP layers passed integrity checks and expected contents were verified.
 - [ ] Verify the compiled executable launches on a clean Windows environment.
 - [ ] Verify first-run managed-engine setup on Windows.
 - [ ] Verify actual CUDA inference with an NVIDIA GPU.
 
 ## Checklist accounting
 
-The detailed product checklist contains **438 individual requirements**. **3 are checked**: corrupt/unsupported audio detection, its corrupt/zero-length input tests, and full selected filename/path display. All remaining requirements stay open until their acceptance criteria are verified.
+The detailed product checklist contains **438 individual requirements**. **4 are checked**: corrupt/unsupported audio detection, its corrupt/zero-length input tests, full selected filename/path display, and duration/sample-rate/channel-count/file-size display. All remaining requirements stay open until their acceptance criteria are verified.
