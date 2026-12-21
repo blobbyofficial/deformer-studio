@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.8, merged to `main` in commit `839d4b2`
+**Current app snapshot:** 0.2.9 candidate — verified audio metadata display
 
 ## Development rule
 
@@ -27,7 +27,13 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Surfaces corrupt and unsupported audio metadata errors as actionable preflight errors.
 - Displays the selected audio filename and its full filesystem path below the file picker. The location line wraps, is selectable/copyable, and reveals the full text on hover.
 
-### Automated verification
+### Current change — decoded audio metadata display
+
+The existing preflight already returns duration, sample rate, channels and file size and displays them in the UI. This 0.2.9 change moves the metadata rows into a single presentation helper and adds focused Rust tests so those four required values cannot silently disappear during future UI edits. The checklist item remains unchecked until the new Windows tests pass.
+
+The two new Rust tests assert duration formatting, the sample rate, channel count, human-readable file size, audio format and the existing preflight estimate rows.
+
+### Existing automated verification
 
 **24 Python worker tests passed** on the Windows GitHub Actions runner, covering audio preflight, corrupt/truncated/empty inputs, sample-rate handling, CUDA checks and inference progress.
 
