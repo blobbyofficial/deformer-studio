@@ -51,7 +51,7 @@
 - [x] **P0** Display the selected filename and full path.
 - [ ] **P0** Validate that the input file exists and can be read.
 - [x] **P0** Detect unsupported or corrupt audio before starting inference.
-- [ ] **P0** Show duration, sample rate, channel count and file size.
+- [x] **P0** Show duration, sample rate, channel count and file size.
 - [ ] **P0** Explain when mono audio will be duplicated to stereo.
 - [ ] **P0** Check available disk space before creating large outputs.
 - [ ] **P0** Warn when the selected file is unusually large or long.
