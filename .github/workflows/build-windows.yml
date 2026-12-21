@@ -31,6 +31,12 @@ jobs:
           if (!(Select-String -Path tests/test_audio_preflight.py -Pattern 'def test_truncated_wav_is_rejected_before_inference_imports' -Quiet)) {
             throw "The truncated WAV regression test was not applied."
           }
+          if (!(Select-String -Path tests/test_audio_preflight.py -Pattern 'def test_missing_audio_file_is_rejected_before_metadata_read' -Quiet)) {
+            throw "The missing audio file regression test was not applied."
+          }
+          if (!(Select-String -Path tests/test_audio_preflight.py -Pattern 'def test_unreadable_audio_file_has_actionable_error' -Quiet)) {
+            throw "The unreadable audio file regression test was not applied."
+          }
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_path_display(path: &Path)' -Quiet)) {
             throw "The full audio-path display patch was not applied."
           }
