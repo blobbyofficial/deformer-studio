@@ -79,7 +79,7 @@ def _validate_riff_wave_container(input_path: Path, file_size: int) -> None:
 
 
 '@
-    $helper = $helper.TrimEnd([char]10) + $newline + $newline
+    $helper = $helper.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
     $signature = 'def inspect_audio_file(input_path: Path, output_dir: Path | None = None) -> dict:' + $newline
     if (!$worker.Contains($signature)) {
         throw "Could not find the audio preflight insertion point in worker.py."
@@ -105,8 +105,8 @@ if (!$worker.Contains($preflightCall)) {
 
     try:
 '@
-    $oldStatBlock = $oldStatBlock.TrimEnd([char]10)
-    $newStatBlock = $newStatBlock.TrimEnd([char]10)
+    $oldStatBlock = $oldStatBlock.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+    $newStatBlock = $newStatBlock.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
     if (!$worker.Contains($oldStatBlock)) {
         throw "Could not find the audio preflight validation block in worker.py."
     }
@@ -156,7 +156,7 @@ if (!$tests.Contains('def test_truncated_wav_is_rejected_before_inference_import
                 worker.inspect_audio_file(audio, root)
 
 '@
-    $newTests = $newTests.TrimEnd([char]10) + $newline + $newline
+    $newTests = $newTests.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
     $testAnchor = '    def test_empty_file_is_rejected(self) -> None:' + $newline
     if (!$tests.Contains($testAnchor)) {
         throw "Could not find the audio preflight test insertion point."
