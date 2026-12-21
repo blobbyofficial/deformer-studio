@@ -15,6 +15,7 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 
 ### Implemented
 
+- Provides a native **Choose audio…** file-picker button filtered to WAV, FLAC, AIFF/AIF and OGG. It is disabled while the app is busy and clears stale preflight/output state when a new file is selected.
 - Validates that the selected input exists and is a regular file before attempting metadata inspection.
 - Surfaces audio metadata read failures as actionable preflight errors before inference.
 - Rejects empty files, unsupported audio and corrupt metadata before inference starts.
@@ -70,6 +71,7 @@ GitHub Actions run [#66](https://github.com/blobbyofficial/deformer-studio/actio
 - [x] Full selected-audio path display merged in commit `839d4b2`.
 - [x] Audio metadata display tests merged in commit `d58ed9b`.
 - [x] Input existence/readability tests merged in commit `b03ba59`.
+- [x] Native audio file-picker button and supported-format filters confirmed in the Windows-built source snapshot.
 - [x] Mono-to-stereo preflight explanation confirmed by the worker warning test in Windows run [#57](https://github.com/blobbyofficial/deformer-studio/actions/runs/50854529196).
 - [x] Disk-space estimation, low-space warning and separation button gating verified in the Windows-tested worker/UI path.
 - [x] Windows CI for app 0.2.10 passed all 16 steps in run [#66](https://github.com/blobbyofficial/deformer-studio/actions/runs/50856624098).
@@ -80,4 +82,4 @@ GitHub Actions run [#66](https://github.com/blobbyofficial/deformer-studio/actio
 
 ## Checklist accounting
 
-The detailed product checklist contains **438 individual requirements**. **7 are checked**: corrupt/unsupported audio detection, its corrupt/zero-length input tests, selected filename/full-path display, decoded metadata display, mono-to-stereo explanation, output disk-space preflight, and input existence/readability validation. All remaining requirements stay open until their acceptance criteria are verified.
+The detailed product checklist contains **438 individual requirements**. **8 are checked**: native audio file picker, input existence/readability validation, corrupt/unsupported audio detection and corrupt/zero-length input tests, selected filename/full-path display, decoded metadata display, mono-to-stereo explanation, and output disk-space preflight. All remaining requirements stay open until their acceptance criteria are verified.
