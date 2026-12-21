@@ -31,7 +31,7 @@ jobs:
           if (!(Select-String -Path tests/test_audio_preflight.py -Pattern 'def test_truncated_wav_is_rejected_before_inference_imports' -Quiet)) {
             throw "The truncated WAV regression test was not applied."
           }
-          if (!(Select-String -Path src/main.rs -Pattern 'fn audio_path_display\\(path: &Path\\)' -Quiet)) {
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_path_display(path: &Path)' -Quiet)) {
             throw "The full audio-path display patch was not applied."
           }
           if (!(Select-String -Path src/main.rs -Pattern 'fn audio_path_display_preserves_unicode_spaces_and_punctuation' -Quiet)) {
