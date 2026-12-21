@@ -253,3 +253,111 @@ mod audio_path_display_tests {
 
 [System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
 Write-Output "Applied the full audio-path display patch."
+
+
+# Keep the decoded source metadata in one testable presentation model.
+if (!$main.Contains('fn audio_metadata_rows(info: &AudioPreflight)')) {
+    $oldGrid = @'
+                    egui::Grid::new("audio_preflight_grid").num_columns(2).spacing([18.0, 4.0]).show(ui, |ui| {
+                        ui.label("Duration"); ui.label(format_duration(info.duration_seconds)); ui.end_row();
+                        ui.label("Audio format"); ui.label(format!("{} · {}", info.format, info.subtype)); ui.end_row();
+                        ui.label("Sample rate"); ui.label(format!("{} Hz", info.sample_rate)); ui.end_row();
+                        ui.label("Channels"); ui.label(format!("{}", info.channels)); ui.end_row();
+                        ui.label("Audio frames"); ui.label(format!("{}", info.frames)); ui.end_row();
+                        ui.label("File size"); ui.label(format_bytes(info.file_size_bytes)); ui.end_row();
+                        ui.label("Estimated model windows"); ui.label(format!("{} × {:.1}s, 50% overlap", info.estimated_windows, info.segment_seconds)); ui.end_row();
+                        ui.label("Estimated output size"); ui.label(format_bytes(info.estimated_output_bytes)); ui.end_row();
+                        ui.label("Free space on output drive"); ui.label(format_bytes(info.available_disk_bytes)); ui.end_row();
+                    });
+'@
+    $newGrid = @'
+                    egui::Grid::new("audio_preflight_grid").num_columns(2).spacing([18.0, 4.0]).show(ui, |ui| {
+                        for (label, value) in audio_metadata_rows(info) {
+                            ui.label(label);
+                            ui.label(value);
+                            ui.end_row();
+                        }
+                    });
+'@
+    $oldGrid = $oldGrid.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+    $newGrid = $newGrid.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+    if (!$main.Contains($oldGrid)) {
+        throw "Could not find the existing audio metadata grid in src/main.rs."
+    }
+    $main = $main.Replace($oldGrid, $newGrid)
+
+    $helper = @'
+fn audio_metadata_rows(info: &AudioPreflight) -> [(&'static str, String); 9] {
+    [
+        ("Duration", format_duration(info.duration_seconds)),
+        ("Audio format", format!("{} · {}", info.format, info.subtype)),
+        ("Sample rate", format!("{} Hz", info.sample_rate)),
+        ("Channels", info.channels.to_string()),
+        ("Audio frames", info.frames.to_string()),
+        ("File size", format_bytes(info.file_size_bytes)),
+        (
+            "Estimated model windows",
+            format!("{} × {:.1}s, 50% overlap", info.estimated_windows, info.segment_seconds),
+        ),
+        ("Estimated output size", format_bytes(info.estimated_output_bytes)),
+        ("Free space on output drive", format_bytes(info.available_disk_bytes)),
+    ]
+}
+
+#[cfg(test)]
+mod audio_metadata_display_tests {
+    use super::{audio_metadata_rows, AudioPreflight};
+
+    fn sample_preflight() -> AudioPreflight {
+        AudioPreflight {
+            source_path: String::from(r"C:\Audio Imports\mix.wav"),
+            file_name: String::from("mix.wav"),
+            duration_seconds: 125.4,
+            frames: 6_019_200,
+            sample_rate: 48_000,
+            channels: 2,
+            format: String::from("WAV"),
+            subtype: String::from("PCM_16"),
+            file_size_bytes: 1_572_864,
+            estimated_windows: 4,
+            model_sample_rate: 44_100,
+            segment_seconds: 4.0,
+            estimated_output_bytes: 9_000_000,
+            available_disk_bytes: 2_147_483_648,
+            disk_space_ok: true,
+            warnings: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn shows_all_required_audio_metadata_fields() {
+        let rows = audio_metadata_rows(&sample_preflight());
+
+        assert_eq!(rows[0], ("Duration", String::from("2m 05s")));
+        assert_eq!(rows[2], ("Sample rate", String::from("48000 Hz")));
+        assert_eq!(rows[3], ("Channels", String::from("2")));
+        assert_eq!(rows[5], ("File size", String::from("1.5 MB")));
+    }
+
+    #[test]
+    fn keeps_audio_format_and_preflight_estimates_in_the_metadata_table() {
+        let rows = audio_metadata_rows(&sample_preflight());
+
+        assert_eq!(rows[1], ("Audio format", String::from("WAV · PCM_16")));
+        assert_eq!(rows[6], ("Estimated model windows", String::from("4 × 4.0s, 50% overlap")));
+        assert_eq!(rows[7].0, "Estimated output size");
+        assert_eq!(rows[8].0, "Free space on output drive");
+    }
+}
+
+'@
+    $helper = $helper.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $metadataAnchor = 'fn format_bytes(bytes: u64) -> String {' + $newline
+    if (!$main.Contains($metadataAnchor)) {
+        throw "Could not find the audio metadata helper insertion point in src/main.rs."
+    }
+    $main = $main.Replace($metadataAnchor, $helper + $metadataAnchor)
+}
+
+[System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+Write-Output "Applied the testable audio metadata display patch."

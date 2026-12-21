@@ -43,6 +43,24 @@ jobs:
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern '.selectable(true)' -Quiet)) {
             throw "The audio path label is not selectable."
           }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_metadata_rows(info: &AudioPreflight)' -Quiet)) {
+            throw "The audio metadata display helper was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn shows_all_required_audio_metadata_fields' -Quiet)) {
+            throw "The required audio metadata regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn keeps_audio_format_and_preflight_estimates_in_the_metadata_table' -Quiet)) {
+            throw "The metadata table regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_metadata_rows(info: &AudioPreflight)' -Quiet)) {
+            throw "The audio metadata display helper was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn shows_all_required_audio_metadata_fields' -Quiet)) {
+            throw "The audio metadata display regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn keeps_audio_format_and_preflight_estimates_in_the_metadata_table' -Quiet)) {
+            throw "The audio metadata table regression test was not applied."
+          }
 
       - name: Upload source snapshot for reproducible diagnostics
         uses: actions/upload-artifact@v4
