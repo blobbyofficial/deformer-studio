@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.11 — Drag-and-drop audio import
+
+- Accept one WAV, FLAC, AIFF or OGG file dropped onto the application window.
+- Show a clear drop hint while an external file is dragged over the window.
+- Reuse the same selection/preflight reset path as the native file picker.
+- Reject unsupported extensions and explain that multi-file drops are not supported yet.
+- Ignore file drops while another app task is running.
+- Add Rust unit tests for supported and unsupported dropped-file extensions.
+
+
 ## 0.2.10 — Validate audio input readability
 
 - Add explicit preflight regression coverage for missing input paths.
