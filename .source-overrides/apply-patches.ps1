@@ -521,16 +521,16 @@ if (!$main.Contains('let hovering_external_file = ctx.input(|input| !input.raw.h
 }
 if (!$main.Contains('Drop one WAV, FLAC, AIFF or OGG file here to import it.')) {
     $visualCue = @'
-            ui.heading("1. Audio file");
-            ui.add_space(6.0);
-            if hovering_external_file {
-                ui.colored_label(
-                    egui::Color32::LIGHT_BLUE,
-                    egui::RichText::new("Drop one WAV, FLAC, AIFF or OGG file here to import it.").strong(),
-                );
-            }
+                ui.heading("1. Audio file");
+                ui.add_space(6.0);
+                if hovering_external_file {
+                    ui.colored_label(
+                        egui::Color32::LIGHT_BLUE,
+                        egui::RichText::new("Drop one WAV, FLAC, AIFF or OGG file here to import it.").strong(),
+                    );
+                }
 '@
-    $visualCue = $visualCue.Replace(([string][char]13 + [string][char]10), $newline)
+    $visualCue = $visualCue.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
     $headingAnchor = '                ui.heading("1. Audio file");' + $newline + '                ui.add_space(6.0);' + $newline
     if (!$main.Contains($headingAnchor)) {
         throw "Could not find the audio picker heading for the drop affordance."
