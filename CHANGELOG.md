@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.8 — Show full selected audio path
+
+- Keep the selected audio filename and show its full filesystem location directly below the file picker.
+- Wrap long location text so it remains visible in the main window; hovering the location reveals the complete path.
+- Add Rust unit tests covering spaces, punctuation, Unicode and paths longer than the traditional 260-character MAX_PATH limit.
+
+
 ## 0.2.7 — Robust audio preflight
 
 - Validate standard RIFF/WAV container and chunk lengths before accepting file metadata.
