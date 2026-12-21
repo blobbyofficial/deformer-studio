@@ -28,13 +28,13 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 
 ### Current change — selected filename and full path
 
-The 0.2.8 candidate adds a wrapped, selectable location line directly below the selected filename. Users can copy its text, and hovering the line reveals the complete path. The rendering helper uses the full path display string instead of shortening it to a basename. Two Rust unit tests cover Unicode, spaces, punctuation and a path string longer than 260 characters.
+The 0.2.8 candidate adds a wrapped, selectable location line directly below the selected filename. Users can copy its text, and hovering the line reveals the complete path. The rendering helper uses the full path display string instead of shortening it to a basename.
 
 Two Rust unit tests are added:
 - Unicode, spaces and punctuation are preserved in the displayed path.
 - A path string longer than 260 characters is not shortened.
 
-The tests and Windows compilation are wired into the GitHub Actions workflow. The checklist requirement remains unchecked until the Windows workflow passes.
+These tests validate the path text formatter; they do not yet prove that the Windows file picker and filesystem can open every long path. The tests and Windows compilation are wired into GitHub Actions. The checklist requirement remains unchecked until the Windows workflow passes.
 
 ### Existing automated evidence
 
