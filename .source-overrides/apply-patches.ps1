@@ -155,6 +155,24 @@ if (!$tests.Contains('def test_truncated_wav_is_rejected_before_inference_import
             with self.assertRaisesRegex(ValueError, "corrupt or use an unsupported codec"):
                 worker.inspect_audio_file(audio, root)
 
+    def test_missing_audio_file_is_rejected_before_metadata_read(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            audio = root / "missing.wav"
+
+            with self.assertRaisesRegex(FileNotFoundError, "Input audio file not found"):
+                worker.inspect_audio_file(audio, root)
+
+    def test_unreadable_audio_file_has_actionable_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            audio = root / "unreadable.wav"
+            self._write_audio(audio, seconds=1.0)
+
+            with patch("soundfile.info", side_effect=PermissionError("Access is denied")):
+                with self.assertRaisesRegex(ValueError, "Could not read audio metadata"):
+                    worker.inspect_audio_file(audio, root)
+
 '@
     $newTests = $newTests.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
     $testAnchor = '    def test_empty_file_is_rejected(self) -> None:' + $newline
