@@ -717,3 +717,175 @@ if ($main.Contains($oldDropHandler)) {
 
 [System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
 Write-Output "Applied testable audio drop-event classification and regression coverage."
+
+
+# Rejecting a drop must not leave an earlier audio selection ready to run.
+$mainPath = Join-Path $repoRoot 'src\main.rs'
+$main = [System.IO.File]::ReadAllText($mainPath)
+$main = $main.Replace(([string][char]13 + [string][char]10), $newline)
+
+if (!$main.Contains('fn audio_drop_error_message(decision: &AudioDropDecision) -> Option<&''static str> {')) {
+    $feedbackHelpers = @'
+fn audio_drop_error_message(decision: &AudioDropDecision) -> Option<&'static str> {
+    match decision {
+        AudioDropDecision::MultipleFiles => {
+            Some("Drop one audio file at a time. Multi-file importing is not supported yet.")
+        }
+        AudioDropDecision::MissingPath => {
+            Some("Could not access the dropped file path. Use Choose audio… instead.")
+        }
+        AudioDropDecision::UnsupportedFormat => {
+            Some("Unsupported audio format. Drop a WAV, FLAC, AIFF or OGG file.")
+        }
+        AudioDropDecision::NoDrop
+        | AudioDropDecision::IgnoredBusy
+        | AudioDropDecision::Select(_) => None,
+    }
+}
+
+fn audio_drop_requires_selection_reset(decision: &AudioDropDecision) -> bool {
+    matches!(
+        decision,
+        AudioDropDecision::MultipleFiles
+            | AudioDropDecision::MissingPath
+            | AudioDropDecision::UnsupportedFormat
+    )
+}
+
+#[cfg(test)]
+mod audio_drop_feedback_tests {
+    use super::{
+        audio_drop_error_message, audio_drop_requires_selection_reset, AudioDropDecision,
+        PathBuf,
+    };
+
+    #[test]
+    fn gives_specific_feedback_for_each_rejected_drop() {
+        assert_eq!(
+            audio_drop_error_message(&AudioDropDecision::MultipleFiles),
+            Some("Drop one audio file at a time. Multi-file importing is not supported yet."),
+        );
+        assert_eq!(
+            audio_drop_error_message(&AudioDropDecision::MissingPath),
+            Some("Could not access the dropped file path. Use Choose audio… instead."),
+        );
+        assert_eq!(
+            audio_drop_error_message(&AudioDropDecision::UnsupportedFormat),
+            Some("Unsupported audio format. Drop a WAV, FLAC, AIFF or OGG file."),
+        );
+    }
+
+    #[test]
+    fn does_not_report_errors_for_empty_busy_or_supported_drops() {
+        assert_eq!(audio_drop_error_message(&AudioDropDecision::NoDrop), None);
+        assert_eq!(audio_drop_error_message(&AudioDropDecision::IgnoredBusy), None);
+        assert_eq!(
+            audio_drop_error_message(&AudioDropDecision::Select(PathBuf::from("track.wav"))),
+            None,
+        );
+    }
+
+    #[test]
+    fn resets_previous_selection_only_after_a_rejected_drop() {
+        for decision in [
+            AudioDropDecision::MultipleFiles,
+            AudioDropDecision::MissingPath,
+            AudioDropDecision::UnsupportedFormat,
+        ] {
+            assert!(audio_drop_requires_selection_reset(&decision));
+        }
+
+        assert!(!audio_drop_requires_selection_reset(&AudioDropDecision::NoDrop));
+        assert!(!audio_drop_requires_selection_reset(&AudioDropDecision::IgnoredBusy));
+        assert!(!audio_drop_requires_selection_reset(
+            &AudioDropDecision::Select(PathBuf::from("track.wav")),
+        ));
+    }
+}
+
+'@
+    $feedbackHelpers = $feedbackHelpers.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $feedbackAnchor = 'fn is_supported_audio_path(path: &Path) -> bool {' + $newline
+    if (!$main.Contains($feedbackAnchor)) {
+        throw "Could not find the audio drop feedback helper insertion point."
+    }
+    $main = $main.Replace($feedbackAnchor, $feedbackHelpers + $feedbackAnchor)
+}
+
+if (!$main.Contains('fn clear_audio_selection(&mut self) {')) {
+    $clearSelectionMethod = @'
+    fn clear_audio_selection(&mut self) {
+        self.selected_audio = None;
+        self.audio_preflight = None;
+        self.output_dir = None;
+        self.last_error = None;
+    }
+
+'@
+    $clearSelectionMethod = $clearSelectionMethod.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $selectionAnchor = '    fn select_audio_file(&mut self, path: PathBuf, source: &str) {' + $newline
+    if (!$main.Contains($selectionAnchor)) {
+        throw "Could not find the audio selection method for the stale-selection reset."
+    }
+    $main = $main.Replace($selectionAnchor, $clearSelectionMethod + $selectionAnchor)
+}
+
+$oldDecisionHandler = @'
+        match classify_audio_drop(&dropped_paths, self.state == AppState::Busy) {
+            AudioDropDecision::NoDrop => {}
+            AudioDropDecision::IgnoredBusy => {
+                self.logs.push(String::from("Ignored a dropped file because the app is busy."));
+            }
+            AudioDropDecision::MultipleFiles => {
+                self.status = String::from("Drop one audio file at a time. Multi-file importing is not supported yet.");
+                self.last_error = Some(self.status.clone());
+            }
+            AudioDropDecision::MissingPath => {
+                self.status = String::from("Could not access the dropped file path. Use Choose audio… instead.");
+                self.last_error = Some(self.status.clone());
+            }
+            AudioDropDecision::UnsupportedFormat => {
+                self.status = String::from("Unsupported audio format. Drop a WAV, FLAC, AIFF or OGG file.");
+                self.last_error = Some(self.status.clone());
+            }
+            AudioDropDecision::Select(path) => {
+                self.select_audio_file(path, "drag and drop");
+            }
+        }
+'@
+$newDecisionHandler = @'
+        let drop_decision = classify_audio_drop(&dropped_paths, self.state == AppState::Busy);
+        let rejection_message = audio_drop_error_message(&drop_decision);
+        if audio_drop_requires_selection_reset(&drop_decision) {
+            self.clear_audio_selection();
+            self.status = String::from(
+                rejection_message.expect("rejected drop decisions must have an error message"),
+            );
+            self.last_error = Some(self.status.clone());
+        } else {
+            match drop_decision {
+                AudioDropDecision::NoDrop => {}
+                AudioDropDecision::IgnoredBusy => {
+                    self.logs.push(String::from("Ignored a dropped file because the app is busy."));
+                }
+                AudioDropDecision::Select(path) => {
+                    self.select_audio_file(path, "drag and drop");
+                }
+                AudioDropDecision::MultipleFiles
+                | AudioDropDecision::MissingPath
+                | AudioDropDecision::UnsupportedFormat => {
+                    unreachable!("rejected drop decisions are handled before this match")
+                }
+            }
+        }
+'@
+$oldDecisionHandler = $oldDecisionHandler.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+$newDecisionHandler = $newDecisionHandler.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+if ($main.Contains($oldDecisionHandler)) {
+    $main = $main.Replace($oldDecisionHandler, $newDecisionHandler)
+} elseif (!$main.Contains('let rejection_message = audio_drop_error_message(&drop_decision);')) {
+    throw "Could not find the existing audio drop decision handler."
+}
+
+[System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+Write-Output "Applied rejected-drop feedback and stale-selection protection."
