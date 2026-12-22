@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.12 — Testable audio drop-event handling
+
+- Extract single-file drop-event decisions into a pure classifier used by the desktop UI.
+- Explicitly handle no drop, busy app, multiple files, missing filesystem paths, unsupported extensions and one supported file.
+- Process completed app events before handling a dropped file so a file dropped in the same frame as a finished task is not incorrectly rejected as busy.
+- Add six Rust regression tests for all drop decision branches, including preservation of Unicode and spaced paths.
+- Require Windows CI assertions for every new test and for the UI's use of the classifier.
+
+
 ## 0.2.11 — Drag-and-drop audio import
 
 - Accept one WAV, FLAC, AIFF or OGG file dropped onto the application window.
