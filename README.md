@@ -2,7 +2,7 @@
 
 A small Windows desktop app for separating a song into 12 instrument stems with Meta's [DeFormer](https://github.com/facebookresearch/DeFormer) model.
 
-The interface and app management are written in Rust (current wrapper version: 0.2.12). The official DeFormer model runs through PyTorch in a private Python environment that the app installs for itself. This keeps the model compatible with its official `.pt` checkpoints and does not depend on the Python already installed on your PC.
+The interface and app management are written in Rust (current wrapper version: 0.2.13). The official DeFormer model runs through PyTorch in a private Python environment that the app installs for itself. This keeps the model compatible with its official `.pt` checkpoints and does not depend on the Python already installed on your PC.
 
 > **Project status:** Early prototype. The app can install its inference engine, load a local checkpoint, separate one audio file, show live progress and save the 12 WAV stems. The [438-item feature checklist](CHECKLIST.md) describes the remaining work; unchecked items are not implemented or verified yet.
 
