@@ -1003,7 +1003,7 @@ mod audio_selection_reset_tests {
         assert!(app.audio_preflight.is_none());
         assert!(app.output_dir.is_none());
         assert!(app.last_error.is_none());
-        assert_eq!(app.state, AppState::Ready);
+        assert!(app.state == AppState::Ready);
         assert_eq!(app.status, "Ready");
         assert_eq!(app.progress, 0.0);
         assert_eq!(app.progress_detail, "Waiting for a task");
@@ -1021,7 +1021,7 @@ mod audio_selection_reset_tests {
         assert!(app.audio_preflight.is_none());
         assert!(app.output_dir.is_none());
         assert!(app.last_error.is_none());
-        assert_eq!(app.state, AppState::Ready);
+        assert!(app.state == AppState::Ready);
         assert_eq!(app.status, "Audio selected. Install the engine to inspect it.");
         assert_eq!(app.progress, 0.0);
         assert_eq!(app.progress_detail, "Waiting for a task");
