@@ -97,6 +97,24 @@ jobs:
           if (!(Select-String -Path src/main.rs -Pattern 'fn keeps_audio_format_and_preflight_estimates_in_the_metadata_table' -Quiet)) {
             throw "The metadata table regression test was not applied."
           }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_drop_error_message(decision: &AudioDropDecision)' -Quiet)) {
+            throw "The rejected-drop feedback helper was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_drop_requires_selection_reset(decision: &AudioDropDecision)' -Quiet)) {
+            throw "The stale-selection reset policy was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'self.clear_audio_selection();' -Quiet)) {
+            throw "Rejected drops do not clear the previous audio selection."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn gives_specific_feedback_for_each_rejected_drop' -Quiet)) {
+            throw "The rejected-drop feedback regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn does_not_report_errors_for_empty_busy_or_supported_drops' -Quiet)) {
+            throw "The non-error drop feedback regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn resets_previous_selection_only_after_a_rejected_drop' -Quiet)) {
+            throw "The stale-selection reset regression test was not applied."
+          }
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_metadata_rows(info: &AudioPreflight)' -Quiet)) {
             throw "The audio metadata display helper was not applied."
           }
