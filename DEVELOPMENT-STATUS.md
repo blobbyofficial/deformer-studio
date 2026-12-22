@@ -2,7 +2,7 @@
 
 **Last updated:** 22 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.12, merged to `main` in commit `a9a3527`
+**Current app snapshot:** 0.2.13, merged to `main` in commit `467d19a`
 
 ## Development rule
 
@@ -18,6 +18,7 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Provides a native **Choose audio…** file-picker button filtered to WAV, FLAC, AIFF/AIF and OGG. It is disabled while the app is busy and clears stale preflight/output state when a new file is selected.
 - Accepts one WAV, FLAC, AIFF or OGG file dropped onto the app window. It shows a drop hint, routes the path through the same selection/preflight reset method as the native picker, and gives explicit feedback for unsupported or multi-file drops.
 - Uses a pure drop-event classifier for no event, busy state, multiple files, missing filesystem path, unsupported format and one supported file.
+- Clears the previous selected audio, preflight metadata and output directory when a drop is rejected, preventing an earlier track from remaining ready for separation after an unsupported or multi-file drop. Empty events and drops ignored while busy preserve the current selection.
 - Processes queued task-completion events before classifying a dropped file so a previous task that has just finished does not cause an otherwise valid drop to be rejected using stale Busy state.
 - Drops received while a task is busy are ignored and logged; multi-file drops are declined because queue importing has not been implemented.
 - Validates that the selected input exists and is a regular file before attempting metadata inspection.
@@ -34,7 +35,7 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 
 ### Current acceptance item — drag-and-drop runtime verification
 
-The merged 0.2.11 implementation accepts one supported audio file dropped onto the app window. The 0.2.12 refactor makes every drop outcome explicit and testable, and the UI now uses that classifier. Six new Rust tests cover no drop, a drop while busy, multiple files, a missing filesystem path, an unsupported extension, and a successful single-file selection. The successful-path test uses a Unicode filename with spaces and an uppercase supported extension to check that the path survives unchanged.
+The merged 0.2.11 implementation accepts one supported audio file dropped onto the app window. The 0.2.12 refactor makes every drop outcome explicit and testable, and the UI now uses that classifier. In 0.2.13, rejected drops also clear the previous selected path, preflight result and output directory. Three additional Rust tests cover rejection messages, no-error outcomes and exactly which drop decisions require the selection reset. The successful-path classifier test still uses a Unicode filename with spaces and an uppercase supported extension to check that the path survives unchanged.
 
 The automated tests and Windows build do not simulate an actual OS drag gesture. The P0 checklist item therefore remains unchecked until a supported file is dragged onto the running Windows app, preflight starts and unsupported/multiple-file drops are confirmed in the UI.
 
@@ -42,7 +43,7 @@ The automated tests and Windows build do not simulate an actual OS drag gesture.
 
 **26 Python worker tests passed** on Windows, covering input existence/readability, empty/corrupt/truncated files, channel handling, mono warning, disk-space warning, audio planning/resampling, CUDA checks and inference progress.
 
-**12 Rust UI unit tests passed** on Windows:
+**15 Rust UI unit tests passed** on Windows:
 - Selected path formatting preserves Unicode, spaces and punctuation.
 - Selected path formatting does not truncate paths longer than 260 characters.
 - The metadata table contains duration, sample rate, channel count and human-readable file size.
@@ -55,8 +56,11 @@ The automated tests and Windows build do not simulate an actual OS drag gesture.
 - Drop classification reports a dropped item with no filesystem path.
 - Drop classification rejects unsupported extensions.
 - Drop classification returns a supported Unicode/spaced path unchanged.
+- Rejected drops return the appropriate multi-file, missing-path or unsupported-format message.
+- Empty, busy and supported drops do not produce rejection errors.
+- Only rejected drop decisions request clearing the previous audio selection.
 
-GitHub Actions run [#78](https://github.com/blobbyofficial/deformer-studio/actions/runs/51042120306) completed successfully: all 17 workflow steps passed, including source restoration, PowerShell patch application, 26 Python tests, 12 Rust UI tests, release compilation, Windows ZIP packaging and artifact upload. The generated 0.2.12 Windows artifact was downloaded and checked; both the outer Actions ZIP and inner release ZIP passed integrity checks. The release archive contains `deformer-studio.exe`, `LICENSE`, `README.md` and `THIRD-PARTY-NOTICES.md`.
+GitHub Actions run [#78](https://github.com/blobbyofficial/deformer-studio/actions/runs/51042120306) completed successfully for 0.2.12: all 17 workflow steps passed, including source restoration, PowerShell patch application, 26 Python tests, 12 Rust UI tests, release compilation, Windows ZIP packaging and artifact upload. The 0.2.13 PR build, [run #82](https://github.com/blobbyofficial/deformer-studio/actions/runs/51048490969), also passed all 17 steps, including 26 Python tests, 15 Rust UI tests, release compilation, Windows ZIP packaging and artifact upload. The generated 0.2.13 Windows artifact was downloaded and checked; both the outer Actions ZIP and inner release ZIP passed integrity checks. The release archive contains `deformer-studio.exe`, `LICENSE`, `README.md` and `THIRD-PARTY-NOTICES.md`.
 
 ### Still required before audio import/preflight can be marked complete
 
@@ -86,9 +90,12 @@ GitHub Actions run [#78](https://github.com/blobbyofficial/deformer-studio/actio
 - [x] Disk-space estimation, low-space warning and separation button gating verified in the Windows-tested worker/UI path.
 - [x] Drag-and-drop implementation merged in commit `7237e8c`; Windows CI passed all 16 steps in run [#73](https://github.com/blobbyofficial/deformer-studio/actions/runs/50858827425).
 - [x] Drop-event decision classifier and six additional Rust regression tests merged in commit `a9a3527`.
+- [x] Rejected-drop stale-selection reset and three Rust regression tests merged in commit `467d19a`.
+- [x] Windows CI for app 0.2.13 passed all 17 steps in run [#82](https://github.com/blobbyofficial/deformer-studio/actions/runs/51048490969).
+- [x] Downloaded and inspected the 0.2.13 Windows package; both ZIP layers passed integrity checks and expected contents were verified.
 - [x] Windows CI for app 0.2.12 passed all 17 steps in run [#78](https://github.com/blobbyofficial/deformer-studio/actions/runs/51042120306).
 - [x] Downloaded and inspected the 0.2.12 Windows package; both ZIP layers passed integrity checks and expected contents were verified.
-- [ ] Verify the 0.2.12 drag-and-drop interaction on a real Windows desktop.
+- [ ] Verify the 0.2.13 drag-and-drop interaction on a real Windows desktop.
 - [ ] Verify the compiled executable launches on a clean Windows environment.
 - [ ] Verify first-run managed-engine setup on Windows.
 - [ ] Verify actual CUDA inference with an NVIDIA GPU.
