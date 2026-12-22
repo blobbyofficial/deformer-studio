@@ -58,8 +58,14 @@ jobs:
           if (!(Select-String -Path src/main.rs -Pattern 'fn rejects_formats_the_audio_picker_does_not_offer' -Quiet)) {
             throw "The unsupported audio drop format test was not applied."
           }
-          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'input.raw.dropped_files.clone()' -Quiet)) {
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'input.raw.dropped_files.iter()' -Quiet)) {
             throw "The OS file drop handler was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn classify_audio_drop(paths: &[Option<PathBuf>], is_busy: bool) -> AudioDropDecision' -Quiet)) {
+            throw "The audio drop decision classifier was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'match classify_audio_drop(&dropped_paths, self.state == AppState::Busy)' -Quiet)) {
+            throw "The UI is not using the tested audio drop decision classifier."
           }
           if (!(Select-String -Path src/main.rs -Pattern 'fn does_nothing_when_no_file_was_dropped' -Quiet)) {
             throw "The does nothing when no file was dropped regression test was not applied."
