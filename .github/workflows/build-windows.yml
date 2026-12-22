@@ -115,6 +115,15 @@ jobs:
           if (!(Select-String -Path src/main.rs -Pattern 'fn resets_previous_selection_only_after_a_rejected_drop' -Quiet)) {
             throw "The stale-selection reset regression test was not applied."
           }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'self.progress_detail = String::from("Waiting for a task");' -Quiet)) {
+            throw "Clearing audio selection does not reset stale progress state."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn clearing_audio_resets_selection_preflight_outputs_and_job_progress' -Quiet)) {
+            throw "The application audio selection reset regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn selecting_a_replacement_file_does_not_retain_previous_job_state' -Quiet)) {
+            throw "The replacement audio selection regression test was not applied."
+          }
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn audio_metadata_rows(info: &AudioPreflight)' -Quiet)) {
             throw "The audio metadata display helper was not applied."
           }
