@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.13 — Safe rejected audio drops
+
+- Clear the previous audio selection and its preflight/output state when a drop is rejected, preventing a stale track from remaining ready for separation.
+- Keep the active selection intact when no file is dropped or a drop is ignored because the app is busy.
+- Centralise drop rejection messages and selection-reset decisions in pure helpers.
+- Add Rust regression tests for rejection feedback and selection-reset policy, and require Windows CI to assert the new helpers and tests.
+
+
 ## 0.2.12 — Testable audio drop-event handling
 
 - Extract single-file drop-event decisions into a pure classifier used by the desktop UI.
