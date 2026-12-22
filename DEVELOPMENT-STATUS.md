@@ -2,7 +2,7 @@
 
 **Last updated:** 21 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.11, merged to `main` in commit `7237e8c`
+**Current app snapshot:** 0.2.12 candidate — extracted and tested audio drop-event decision handling
 
 ## Development rule
 
@@ -11,7 +11,7 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 ## Current focus: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
-**Status:** In progress. The 0.2.11 drag-and-drop implementation is merged and passed Windows CI, but an actual Windows desktop drag gesture has not yet been exercised. The drag-and-drop checklist item remains open until that interaction is confirmed. Other real-device and end-to-end audio acceptance checks also remain.
+**Status:** In progress. The 0.2.11 single-file drag-and-drop implementation is merged. This 0.2.12 change extracts and tests all drop-event decisions, including busy state, multiple files and missing filesystem paths. An actual Windows desktop drag gesture still has not been exercised, so the drag-and-drop checklist item remains open. Other real-device and end-to-end audio acceptance checks also remain.
 
 ### Implemented
 
@@ -30,19 +30,21 @@ Work on one feature at a time. Do not mark a feature complete or move the active
 - Displays the selected audio filename and its full filesystem path below the file picker. The location line wraps, is selectable/copyable and reveals the full text on hover.
 - Emits structured audio-preflight information for the Rust UI and requires a successful preflight for the selected audio path before separation.
 
-### Current acceptance item — drag-and-drop runtime verification
+### Current change — drop-event decision coverage
 
-The implementation reads egui's OS-level hovered/dropped file events. It accepts exactly one dropped file with a supported extension, then reuses the same state reset and preflight path as the file picker. A visible hint appears while an external file is dragged over the window. Unsupported extensions and multiple files get explicit messages.
+The 0.2.12 candidate moves drop validation out of the immediate-mode UI update method into a pure classifier. It returns one explicit outcome: no event, ignored while busy, multiple files, missing OS path, unsupported format, or select the one supported path. The UI maps those decisions to the existing user-facing messages and shared file-selection method.
 
-Rust unit tests cover the supported extensions (including uppercase extensions) and reject MP3, M4A, text and extensionless paths. The Windows workflow checks for the drop handler, visible hint, validator and tests.
+The UI now processes queued completion events before classifying a dropped file. This avoids rejecting a file as “busy” solely because the previous task's completion event was waiting to be processed in that same frame.
 
-**The remaining test is interactive:** drag an actual supported audio file onto the running Windows app and confirm the name/path appears and preflight begins. Also confirm unsupported and multi-file drops are rejected. CI builds the code but does not simulate a real OS drag gesture, so the checklist item remains unchecked.
+Six additional Rust tests cover every decision branch. The successful-path test uses a Unicode filename with spaces and an uppercase extension to ensure the path is returned intact. The existing two extension-filter tests remain in place. CI now asserts that the UI uses the classifier and that all six decision tests are present.
+
+This improves automated coverage, but still cannot simulate an actual OS file-drop gesture. Keep the drag-and-drop checklist item unchecked until that is manually tested on Windows.
 
 ### Automated verification
 
 **26 Python worker tests passed** on Windows, covering input existence/readability, empty/corrupt/truncated files, channel handling, mono warning, disk-space warning, audio planning/resampling, CUDA checks and inference progress.
 
-**6 Rust UI unit tests passed** on Windows:
+**12 Rust UI unit tests are expected in the 0.2.12 candidate; the 0.2.11 baseline had 6 tests passed** on Windows:
 - Selected path formatting preserves Unicode, spaces and punctuation.
 - Selected path formatting does not truncate paths longer than 260 characters.
 - The metadata table contains duration, sample rate, channel count and human-readable file size.
