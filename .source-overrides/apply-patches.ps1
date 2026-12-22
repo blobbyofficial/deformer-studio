@@ -540,3 +540,180 @@ if (!$main.Contains('Drop one WAV, FLAC, AIFF or OGG file here to import it.')) 
 
 [System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
 Write-Output "Applied single-file audio drag-and-drop support."
+
+
+# Make the OS drop-event decisions independently testable.
+$mainPath = Join-Path $repoRoot 'src\main.rs'
+if (!(Test-Path -LiteralPath $mainPath)) {
+    throw "The restored Rust application source is missing."
+}
+$main = [System.IO.File]::ReadAllText($mainPath)
+$main = $main.Replace(([string][char]13 + [string][char]10), $newline)
+
+if (!$main.Contains('fn classify_audio_drop(paths: &[Option<PathBuf>], is_busy: bool) -> AudioDropDecision {')) {
+    $decisionHelpers = @'
+#[derive(Debug, PartialEq, Eq)]
+enum AudioDropDecision {
+    NoDrop,
+    IgnoredBusy,
+    MultipleFiles,
+    MissingPath,
+    UnsupportedFormat,
+    Select(PathBuf),
+}
+
+fn classify_audio_drop(paths: &[Option<PathBuf>], is_busy: bool) -> AudioDropDecision {
+    if paths.is_empty() {
+        return AudioDropDecision::NoDrop;
+    }
+    if is_busy {
+        return AudioDropDecision::IgnoredBusy;
+    }
+    if paths.len() != 1 {
+        return AudioDropDecision::MultipleFiles;
+    }
+
+    let Some(path) = paths[0].as_ref() else {
+        return AudioDropDecision::MissingPath;
+    };
+    if !is_supported_audio_path(path) {
+        return AudioDropDecision::UnsupportedFormat;
+    }
+
+    AudioDropDecision::Select(path.clone())
+}
+
+#[cfg(test)]
+mod audio_drop_decision_tests {
+    use super::{classify_audio_drop, AudioDropDecision, PathBuf};
+
+    #[test]
+    fn does_nothing_when_no_file_was_dropped() {
+        assert_eq!(
+            classify_audio_drop(&[], false),
+            AudioDropDecision::NoDrop,
+        );
+    }
+
+    #[test]
+    fn ignores_drops_while_busy_before_other_validation() {
+        let paths = vec![
+            Some(PathBuf::from("first.wav")),
+            Some(PathBuf::from("second.wav")),
+        ];
+        assert_eq!(
+            classify_audio_drop(&paths, true),
+            AudioDropDecision::IgnoredBusy,
+        );
+    }
+
+    #[test]
+    fn rejects_multiple_dropped_files() {
+        let paths = vec![
+            Some(PathBuf::from("first.wav")),
+            Some(PathBuf::from("second.flac")),
+        ];
+        assert_eq!(
+            classify_audio_drop(&paths, false),
+            AudioDropDecision::MultipleFiles,
+        );
+    }
+
+    #[test]
+    fn reports_a_dropped_item_without_a_filesystem_path() {
+        assert_eq!(
+            classify_audio_drop(&[None], false),
+            AudioDropDecision::MissingPath,
+        );
+    }
+
+    #[test]
+    fn rejects_unsupported_dropped_extensions() {
+        assert_eq!(
+            classify_audio_drop(&[Some(PathBuf::from("track.mp3"))], false),
+            AudioDropDecision::UnsupportedFormat,
+        );
+    }
+
+    #[test]
+    fn accepts_one_supported_path_without_changing_it() {
+        let path = PathBuf::from(r"C:\Users\Music\café_日本語 live mix.OGG");
+        assert_eq!(
+            classify_audio_drop(&[Some(path.clone())], false),
+            AudioDropDecision::Select(path),
+        );
+    }
+}
+
+'@
+    $decisionHelpers = $decisionHelpers.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $validatorAnchor = 'fn is_supported_audio_path(path: &Path) -> bool {' + $newline
+    if (!$main.Contains($validatorAnchor)) {
+        throw "Could not find the supported-audio validator insertion point."
+    }
+    $main = $main.Replace($validatorAnchor, $decisionHelpers + $validatorAnchor)
+}
+
+$oldDropHandler = @'
+        let hovering_external_file = ctx.input(|input| !input.raw.hovered_files.is_empty());
+        let dropped_files = ctx.input(|input| input.raw.dropped_files.clone());
+        if !dropped_files.is_empty() {
+            if self.state == AppState::Busy {
+                self.logs.push(String::from("Ignored a dropped file because the app is busy."));
+            } else if dropped_files.len() != 1 {
+                self.status = String::from("Drop one audio file at a time. Multi-file importing is not supported yet.");
+                self.last_error = Some(self.status.clone());
+            } else if let Some(path) = dropped_files[0].path.clone() {
+                if is_supported_audio_path(&path) {
+                    self.select_audio_file(path, "drag and drop");
+                } else {
+                    self.status = String::from("Unsupported audio format. Drop a WAV, FLAC, AIFF or OGG file.");
+                    self.last_error = Some(self.status.clone());
+                }
+            } else {
+                self.status = String::from("Could not access the dropped file path. Use Choose audio… instead.");
+                self.last_error = Some(self.status.clone());
+            }
+        }
+        self.process_events();
+'@
+$newDropHandler = @'
+        self.process_events();
+        let (hovering_external_file, dropped_paths) = ctx.input(|input| {
+            (
+                !input.raw.hovered_files.is_empty(),
+                input.raw.dropped_files.iter().map(|file| file.path.clone()).collect::<Vec<_>>(),
+            )
+        });
+        match classify_audio_drop(&dropped_paths, self.state == AppState::Busy) {
+            AudioDropDecision::NoDrop => {}
+            AudioDropDecision::IgnoredBusy => {
+                self.logs.push(String::from("Ignored a dropped file because the app is busy."));
+            }
+            AudioDropDecision::MultipleFiles => {
+                self.status = String::from("Drop one audio file at a time. Multi-file importing is not supported yet.");
+                self.last_error = Some(self.status.clone());
+            }
+            AudioDropDecision::MissingPath => {
+                self.status = String::from("Could not access the dropped file path. Use Choose audio… instead.");
+                self.last_error = Some(self.status.clone());
+            }
+            AudioDropDecision::UnsupportedFormat => {
+                self.status = String::from("Unsupported audio format. Drop a WAV, FLAC, AIFF or OGG file.");
+                self.last_error = Some(self.status.clone());
+            }
+            AudioDropDecision::Select(path) => {
+                self.select_audio_file(path, "drag and drop");
+            }
+        }
+'@
+$oldDropHandler = $oldDropHandler.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+$newDropHandler = $newDropHandler.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+if ($main.Contains($oldDropHandler)) {
+    $main = $main.Replace($oldDropHandler, $newDropHandler)
+} elseif (!$main.Contains('match classify_audio_drop(&dropped_paths, self.state == AppState::Busy) {')) {
+    throw "Could not find the existing drag-and-drop event handler to refactor."
+}
+
+[System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+Write-Output "Applied testable audio drop-event classification and regression coverage."

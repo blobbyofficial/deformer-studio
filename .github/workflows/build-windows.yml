@@ -58,8 +58,32 @@ jobs:
           if (!(Select-String -Path src/main.rs -Pattern 'fn rejects_formats_the_audio_picker_does_not_offer' -Quiet)) {
             throw "The unsupported audio drop format test was not applied."
           }
-          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'input.raw.dropped_files.clone()' -Quiet)) {
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'input.raw.dropped_files.iter()' -Quiet)) {
             throw "The OS file drop handler was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn classify_audio_drop(paths: &[Option<PathBuf>], is_busy: bool) -> AudioDropDecision' -Quiet)) {
+            throw "The audio drop decision classifier was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'match classify_audio_drop(&dropped_paths, self.state == AppState::Busy)' -Quiet)) {
+            throw "The UI is not using the tested audio drop decision classifier."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn does_nothing_when_no_file_was_dropped' -Quiet)) {
+            throw "The does nothing when no file was dropped regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn ignores_drops_while_busy_before_other_validation' -Quiet)) {
+            throw "The ignores drops while busy before other validation regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn rejects_multiple_dropped_files' -Quiet)) {
+            throw "The rejects multiple dropped files regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn reports_a_dropped_item_without_a_filesystem_path' -Quiet)) {
+            throw "The reports a dropped item without a filesystem path regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn rejects_unsupported_dropped_extensions' -Quiet)) {
+            throw "The rejects unsupported dropped extensions regression test was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -Pattern 'fn accepts_one_supported_path_without_changing_it' -Quiet)) {
+            throw "The accepts one supported path without changing it regression test was not applied."
           }
           if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'Drop one WAV, FLAC, AIFF or OGG file here to import it.' -Quiet)) {
             throw "The audio drop affordance was not applied."
