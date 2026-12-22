@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.14 — Complete audio selection state reset
+
+- Reset stale job completion, progress and window-progress indicators whenever audio selection is cleared or replaced.
+- Reuse the same reset method from both file-picker selection and drag-and-drop selection.
+- Preserve the selected path while discarding previous preflight metadata, output directory and errors before inspecting a replacement.
+- Add application-state regression tests for clearing a completed selection and selecting a replacement file.
+- Require Windows CI to assert the reset implementation and both new tests.
+
+
 ## 0.2.13 — Safe rejected audio drops
 
 - Clear the previous audio selection and its preflight/output state when a drop is rejected, preventing a stale track from remaining ready for separation.

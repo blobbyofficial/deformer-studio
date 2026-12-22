@@ -889,3 +889,154 @@ if ($main.Contains($oldDecisionHandler)) {
 
 [System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
 Write-Output "Applied rejected-drop feedback and stale-selection protection."
+
+
+# Reset stale completion/progress state along with audio selection state.
+$mainPath = Join-Path $repoRoot 'src\main.rs'
+$main = [System.IO.File]::ReadAllText($mainPath)
+$main = $main.Replace(([string][char]13 + [string][char]10), $newline)
+
+$oldClearSelectionMethod = @'
+    fn clear_audio_selection(&mut self) {
+        self.selected_audio = None;
+        self.audio_preflight = None;
+        self.output_dir = None;
+        self.last_error = None;
+    }
+'@
+$newClearSelectionMethod = @'
+    fn clear_audio_selection(&mut self) {
+        self.selected_audio = None;
+        self.audio_preflight = None;
+        self.output_dir = None;
+        self.last_error = None;
+        self.state = AppState::Ready;
+        self.status = String::from("Ready");
+        self.progress = 0.0;
+        self.progress_detail = String::from("Waiting for a task");
+        self.window_progress = None;
+    }
+'@
+$oldClearSelectionMethod = $oldClearSelectionMethod.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+$newClearSelectionMethod = $newClearSelectionMethod.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+if ($main.Contains($oldClearSelectionMethod)) {
+    $main = $main.Replace($oldClearSelectionMethod, $newClearSelectionMethod)
+} elseif (!$main.Contains('self.progress_detail = String::from("Waiting for a task");')) {
+    throw "Could not find the audio selection reset method."
+}
+
+$oldSelectAudioMethod = @'
+    fn select_audio_file(&mut self, path: PathBuf, source: &str) {
+        self.selected_audio = Some(path.clone());
+        self.audio_preflight = None;
+        self.output_dir = None;
+        self.last_error = None;
+        self.logs.push(format!("Selected audio via {source}: {}", path.display()));
+'@
+$newSelectAudioMethod = @'
+    fn select_audio_file(&mut self, path: PathBuf, source: &str) {
+        self.clear_audio_selection();
+        self.selected_audio = Some(path.clone());
+        self.logs.push(format!("Selected audio via {source}: {}", path.display()));
+'@
+$oldSelectAudioMethod = $oldSelectAudioMethod.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+$newSelectAudioMethod = $newSelectAudioMethod.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10)
+if ($main.Contains($oldSelectAudioMethod)) {
+    $main = $main.Replace($oldSelectAudioMethod, $newSelectAudioMethod)
+} elseif (!$main.Contains('fn select_audio_file(&mut self, path: PathBuf, source: &str) {' + $newline + '        self.clear_audio_selection();')) {
+    throw "Could not centralise the audio selection reset used by the file picker and drop handler."
+}
+
+if (!$main.Contains('mod audio_selection_reset_tests {')) {
+    $tests = @'
+#[cfg(test)]
+mod audio_selection_reset_tests {
+    use super::*;
+
+    fn app_with_completed_audio_job() -> DeFormerApp {
+        let (sender, receiver) = mpsc::channel();
+        DeFormerApp {
+            app_dir: PathBuf::from("test-app"),
+            selected_audio: Some(PathBuf::from("previous-track.wav")),
+            checkpoint: Some(PathBuf::from("deformer_s.pt")),
+            audio_preflight: Some(AudioPreflight {
+                source_path: String::from("previous-track.wav"),
+                file_name: String::from("previous-track.wav"),
+                duration_seconds: 120.0,
+                frames: 5_292_000,
+                sample_rate: 44_100,
+                channels: 2,
+                format: String::from("WAV"),
+                subtype: String::from("PCM_16"),
+                file_size_bytes: 21_168_000,
+                estimated_windows: 60,
+                model_sample_rate: 44_100,
+                segment_seconds: 4.0,
+                estimated_output_bytes: 250_000_000,
+                available_disk_bytes: 1_000_000_000,
+                disk_space_ok: true,
+                warnings: Vec::new(),
+            }),
+            output_dir: Some(PathBuf::from("Separated/previous-track")),
+            allow_cpu_inference: false,
+            state: AppState::Complete,
+            status: String::from("Separation completed"),
+            progress: 1.0,
+            progress_detail: String::from("All stems exported"),
+            window_progress: Some(1.0),
+            logs: Vec::new(),
+            receiver,
+            sender,
+            engine_ready: false,
+            engine_info: None,
+            last_error: Some(String::from("stale error")),
+        }
+    }
+
+    #[test]
+    fn clearing_audio_resets_selection_preflight_outputs_and_job_progress() {
+        let mut app = app_with_completed_audio_job();
+
+        app.clear_audio_selection();
+
+        assert!(app.selected_audio.is_none());
+        assert!(app.audio_preflight.is_none());
+        assert!(app.output_dir.is_none());
+        assert!(app.last_error.is_none());
+        assert!(app.state == AppState::Ready);
+        assert_eq!(app.status, "Ready");
+        assert_eq!(app.progress, 0.0);
+        assert_eq!(app.progress_detail, "Waiting for a task");
+        assert!(app.window_progress.is_none());
+    }
+
+    #[test]
+    fn selecting_a_replacement_file_does_not_retain_previous_job_state() {
+        let mut app = app_with_completed_audio_job();
+        let replacement = PathBuf::from("new recording.wav");
+
+        app.select_audio_file(replacement.clone(), "unit test");
+
+        assert_eq!(app.selected_audio, Some(replacement));
+        assert!(app.audio_preflight.is_none());
+        assert!(app.output_dir.is_none());
+        assert!(app.last_error.is_none());
+        assert!(app.state == AppState::Ready);
+        assert_eq!(app.status, "Audio selected. Install the engine to inspect it.");
+        assert_eq!(app.progress, 0.0);
+        assert_eq!(app.progress_detail, "Waiting for a task");
+        assert!(app.window_progress.is_none());
+    }
+}
+
+'@
+    $tests = $tests.Replace(([string][char]13 + [string][char]10), $newline).TrimEnd([char]10) + $newline + $newline
+    $testAnchor = 'impl eframe::App for DeFormerApp {' + $newline
+    if (!$main.Contains($testAnchor)) {
+        throw "Could not find the desktop app implementation insertion point for state tests."
+    }
+    $main = $main.Replace($testAnchor, $tests + $testAnchor)
+}
+
+[System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
+Write-Output "Applied complete audio selection and progress-state reset with application-level regression tests."
