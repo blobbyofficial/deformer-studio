@@ -27,17 +27,8 @@ $main = [System.IO.File]::ReadAllText($mainPath).Replace($crlf, $lf).Replace([st
 $main = Replace-Required $main 'allow_cpu_inference' 'force_cpu_inference' 'rename CPU permission state'
 $main = Replace-Required $main '    allow_cpu: bool,' '    force_cpu: bool,' 'rename worker argument'
 
-$oldStartGuard = @'
-        let gpu_ready = self.engine_info.as_ref().is_some_and(|info| info.cuda_self_test_passed);
-        if !gpu_ready && !self.force_cpu_inference {
-            self.status = String::from("GPU inference is not ready. Repair the CUDA runtime or update the NVIDIA driver, or explicitly enable slow CPU mode.");
-'@
-$newStartGuard = @'
-        let gpu_ready = self.engine_info.as_ref().is_some_and(|info| info.cuda_self_test_passed);
-        if !compute_mode_is_ready(gpu_ready, self.force_cpu_inference) {
-            self.status = String::from("GPU inference is not ready. Repair the CUDA runtime or select CPU-only mode to bypass the GPU.");
-'@
-$main = Replace-Required $main $oldStartGuard $newStartGuard 'separation readiness guard'
+$main = Replace-Required $main 'if !gpu_ready && !self.force_cpu_inference {' 'if !compute_mode_is_ready(gpu_ready, self.force_cpu_inference) {' 'separation readiness condition'
+$main = Replace-Required $main 'self.status = String::from("GPU inference is not ready. Repair the CUDA runtime or update the NVIDIA driver, or explicitly enable slow CPU mode.");' 'self.status = String::from("GPU inference is not ready. Repair the CUDA runtime or select CPU-only mode to bypass the GPU.");' 'separation readiness message'
 
 $main = Replace-Required $main 'egui::Checkbox::new(&mut self.force_cpu_inference, "Allow slow CPU mode")' 'egui::Checkbox::new(&mut self.force_cpu_inference, "Use CPU only (bypass NVIDIA GPU)")' 'CPU checkbox label'
 
