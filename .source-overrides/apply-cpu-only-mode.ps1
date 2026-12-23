@@ -5,8 +5,15 @@ $lf = [string][char]10
 $crlf = [string][char]13 + [string][char]10
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
+function Normalize-Lf {
+    param([string]$Text)
+    return $Text.Replace($crlf, $lf).Replace([string][char]13, $lf)
+}
+
 function Replace-Required {
     param([string]$Text, [string]$Old, [string]$New, [string]$Label)
+    $Old = Normalize-Lf $Old
+    $New = Normalize-Lf $New
     if (!$Text.Contains($Old)) {
         if ($Text.Contains($New)) { return $Text }
         throw "Could not apply CPU-only mode patch: $Label"
@@ -79,6 +86,7 @@ fn worker_compute_args(force_cpu: bool) -> &'static [&'static str] {
 }
 
 '@
+    $helpers = Normalize-Lf $helpers
     $anchor = 'fn log(tx: &Sender<AppEvent>, message: impl Into<String>) {'
     if (!$main.Contains($anchor)) { throw "Could not find the Rust compute-mode helper insertion point." }
     $main = $main.Replace($anchor, $helpers + $anchor)
@@ -109,6 +117,7 @@ mod compute_mode_tests {
 }
 
 '@
+    $tests = Normalize-Lf $tests
     $anchor = '#[cfg(test)]' + $lf + 'mod audio_selection_reset_tests {'
     if (!$main.Contains($anchor)) { throw "Could not find the Rust compute-mode test insertion point." }
     $main = $main.Replace($anchor, $tests + $anchor)
@@ -281,6 +290,7 @@ if (!$progressTests.Contains('def test_cpu_only_mode_bypasses_cuda_even_when_a_g
             reporter.close()
 
 '@
+    $newProgressTests = Normalize-Lf $newProgressTests
     $anchor = '    def test_all_model_stages_report_monotonic_progress(self) -> None:'
     if (!$progressTests.Contains($anchor)) { throw "Could not find the CPU-only worker test insertion point." }
     $progressTests = $progressTests.Replace($anchor, $newProgressTests + $anchor)
