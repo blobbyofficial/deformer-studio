@@ -133,6 +133,30 @@ jobs:
           if (!(Select-String -Path src/main.rs -Pattern 'fn keeps_audio_format_and_preflight_estimates_in_the_metadata_table' -Quiet)) {
             throw "The audio metadata table regression test was not applied."
           }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'Use CPU only (bypass NVIDIA GPU)' -Quiet)) {
+            throw "The explicit CPU-only UI control was not applied."
+          }
+          if (!(Select-String -Path src/main.rs -SimpleMatch -Pattern 'fn compute_mode_is_ready(gpu_ready: bool, force_cpu: bool) -> bool' -Quiet)) {
+            throw "The Rust CPU/GPU readiness helper was not applied."
+          }
+          if (!(Select-String -Path worker.py -SimpleMatch -Pattern 'CPU-only mode selected explicitly; CUDA will not be queried or used.' -Quiet)) {
+            throw "The worker does not explicitly bypass CUDA in CPU-only mode."
+          }
+          if (!(Select-String -Path worker.py -SimpleMatch -Pattern 'device = configure_compute_device(torch, force_cpu=args.cpu_only)' -Quiet)) {
+            throw "The worker does not consume the explicit CPU-only CLI flag."
+          }
+          if (!(Select-String -Path worker.py -SimpleMatch -Pattern 'use_cuda=device.startswith("cuda")' -Quiet)) {
+            throw "The model progress reporter is not using the selected inference device."
+          }
+          if (!(Select-String -Path tests/test_progress_hooks.py -Pattern 'def test_cpu_only_mode_bypasses_cuda_even_when_a_gpu_is_available' -Quiet)) {
+            throw "The CPU-only CUDA-bypass regression test was not applied."
+          }
+          if (!(Select-String -Path tests/test_progress_hooks.py -Pattern 'def test_cpu_only_cli_flag_is_accepted_and_forwarded_to_separation' -Quiet)) {
+            throw "The CPU-only command-line regression test was not applied."
+          }
+          if (!(Select-String -Path tests/test_progress_hooks.py -Pattern 'def test_cpu_progress_reporting_uses_the_selected_device_not_gpu_availability' -Quiet)) {
+            throw "The CPU progress-reporter regression test was not applied."
+          }
 
       - name: Upload source snapshot for reproducible diagnostics
         uses: actions/upload-artifact@v4
