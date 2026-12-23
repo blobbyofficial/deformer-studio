@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.15 — Explicit CPU-only inference mode
+
+- Replace the ambiguous **Allow slow CPU mode** fallback permission with an explicit **Use CPU only (bypass NVIDIA GPU)** device selection.
+- Pass `--cpu-only` from the Rust application to the inference worker and select CPU before querying or initialising CUDA.
+- Keep automatic mode GPU-only after a successful CUDA self-test; do not silently switch devices after a CUDA failure.
+- Make model-stage progress reporting follow the selected inference device, so CPU runs do not start CUDA event monitoring.
+- Add Rust and Python regression coverage for CPU-only readiness, command-line forwarding, bypassing CUDA even when a GPU is available, and device-aware progress reporting.
+- Windows overlay execution, Rust tests, real checkpoint inference and release packaging remain pending verification for this candidate.
+
 ## 0.2.14 — Complete audio selection state reset
 
 - Reset stale job completion, progress and window-progress indicators whenever audio selection is cleared or replaced.
