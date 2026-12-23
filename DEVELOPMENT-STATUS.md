@@ -2,22 +2,22 @@
 
 **Last updated:** 23 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current main snapshot:** 0.2.14, commit `af70e03`  
-**Current development candidate:** 0.2.15 on `fix/cpu-only-inference-0-2-15` (not yet merged)
+**Current main snapshot:** 0.2.15, squash-merged in commit `3473bba`  
+**Latest verified Windows build:** Actions run [#91](https://github.com/blobbyofficial/deformer-studio/actions/runs/51290249858) passed all tests and packaging; the post-merge `main` build is running.
 
 ## Development rule
 
 Work on one feature at a time. Do not mark a feature complete or move the active focus until its acceptance criteria are implemented and verified. A passing unit test is evidence, not proof of clean-machine, real-checkpoint or physical-GPU integration.
 
-## Current focus: explicit CPU-only inference mode (0.2.15 candidate)
+## Current focus: CPU-only inference acceptance (0.2.15)
 
-**Status:** Implemented in the Rust UI and Python worker, with regression tests added. The local Python worker suite passes 29 tests. The candidate still needs the Windows workflow to restore the source through the real PowerShell overlay, compile the Rust app, and run the Rust tests before it can be considered build-verified.
+**Status:** The CPU-only implementation is merged into `main`. Windows CI has successfully restored the source through the PowerShell overlay, passed all 29 Python tests and 20 Rust tests, compiled the release executable and packaged the Windows ZIP. Real-checkpoint CPU inference on a physical Windows machine remains unverified.
 
 ### Bug addressed
 
 The previous **Allow slow CPU mode** toggle only permitted CPU fallback when CUDA was unavailable or its self-test failed. It did not force CPU when a CUDA-capable GPU was detected, so the selected mode could still run on the GPU. The UI label and behaviour were misleading.
 
-### Changes in the 0.2.15 candidate
+### Changes in 0.2.15
 
 - Replaces the fallback-permission checkbox with **Use CPU only (bypass NVIDIA GPU)**.
 - Passes a dedicated `--cpu-only` argument from Rust to the worker whenever the option is selected.
@@ -28,10 +28,10 @@ The previous **Allow slow CPU mode** toggle only permitted CPU fallback when CUD
 
 ### Verification completed so far
 
-- **29 Python tests passed locally** on 23 December 2026, including the new CPU-only tests.
-- Static source checks confirm the old `allow_cpu` worker argument has been removed from the patched source.
-- Windows PowerShell overlay execution, Rust unit tests and release compilation are still pending the pull-request workflow.
-- No claim is made yet that a real DeFormer checkpoint has completed CPU inference on Windows; that requires an end-to-end run on a Windows machine.
+- **Windows Actions run #91 passed:** 29 Python tests, 20 Rust tests, source restoration, PowerShell overlay, release compilation and ZIP packaging.
+- The Windows artifact was uploaded to the successful Actions run; the post-merge `main` workflow is generating the matching main-branch artifact.
+- The old `allow_cpu` worker argument has been removed; CPU mode now passes `--cpu-only` and returns before CUDA availability is queried.
+- No claim is made that a real DeFormer checkpoint has completed CPU inference on Windows; that requires an end-to-end run on a Windows machine.
 
 ### Manual acceptance still required
 
@@ -40,7 +40,7 @@ The previous **Allow slow CPU mode** toggle only permitted CPU fallback when CUD
 - Confirm automatic mode continues to select the GPU after a successful self-test and remains blocked when CUDA is not ready.
 - Measure CPU processing time on a representative file and make sure the warning is clear.
 
-## Outstanding pre-existing acceptance focus: audio import preflight
+## Next feature after CPU-only manual acceptance: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
 **Status:** In progress. The single-file drag-and-drop implementation and its decision classifier are merged and passed Windows CI. An actual Windows desktop drag gesture still has not been exercised, so the P0 drag-and-drop checklist item remains open. Other real-device and end-to-end audio acceptance checks also remain.
