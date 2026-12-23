@@ -1040,3 +1040,7 @@ mod audio_selection_reset_tests {
 
 [System.IO.File]::WriteAllText($mainPath, $main, $utf8NoBom)
 Write-Output "Applied complete audio selection and progress-state reset with application-level regression tests."
+
+
+# Apply the explicit CPU-only device-selection fix after the maintained baseline patches.
+& (Join-Path $PSScriptRoot 'apply-cpu-only-mode.ps1')

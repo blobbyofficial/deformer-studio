@@ -1,14 +1,46 @@
 # DeFormer Studio — Development Status
 
-**Last updated:** 22 December 2026
+**Last updated:** 23 December 2026
 **Repository:** https://github.com/blobbyofficial/deformer-studio
-**Current app snapshot:** 0.2.14, merged to `main` in commit `649f43e`
+**Current main snapshot:** 0.2.14, commit `af70e03`  
+**Current development candidate:** 0.2.15 on `fix/cpu-only-inference-0-2-15` (not yet merged)
 
 ## Development rule
 
 Work on one feature at a time. Do not mark a feature complete or move the active focus until its acceptance criteria are implemented and verified. A passing unit test is evidence, not proof of clean-machine, real-checkpoint or physical-GPU integration.
 
-## Current focus: audio import preflight
+## Current focus: explicit CPU-only inference mode (0.2.15 candidate)
+
+**Status:** Implemented in the Rust UI and Python worker, with regression tests added. The local Python worker suite passes 29 tests. The candidate still needs the Windows workflow to restore the source through the real PowerShell overlay, compile the Rust app, and run the Rust tests before it can be considered build-verified.
+
+### Bug addressed
+
+The previous **Allow slow CPU mode** toggle only permitted CPU fallback when CUDA was unavailable or its self-test failed. It did not force CPU when a CUDA-capable GPU was detected, so the selected mode could still run on the GPU. The UI label and behaviour were misleading.
+
+### Changes in the 0.2.15 candidate
+
+- Replaces the fallback-permission checkbox with **Use CPU only (bypass NVIDIA GPU)**.
+- Passes a dedicated `--cpu-only` argument from Rust to the worker whenever the option is selected.
+- Returns the CPU device before calling `torch.cuda.is_available()`, initialising CUDA, or running the GPU self-test in the inference worker.
+- Keeps automatic mode separate: it selects CUDA only after the real CUDA self-test succeeds and does not silently fall back to CPU.
+- Makes model-stage progress reporting depend on the actual selected device, preventing CUDA event tracking from being created for CPU inference.
+- Adds three Rust unit tests and three worker regression tests for CPU selection, CLI forwarding and CPU progress reporting.
+
+### Verification completed so far
+
+- **29 Python tests passed locally** on 23 December 2026, including the new CPU-only tests.
+- Static source checks confirm the old `allow_cpu` worker argument has been removed from the patched source.
+- Windows PowerShell overlay execution, Rust unit tests and release compilation are still pending the pull-request workflow.
+- No claim is made yet that a real DeFormer checkpoint has completed CPU inference on Windows; that requires an end-to-end run on a Windows machine.
+
+### Manual acceptance still required
+
+- Run a short real audio file with **Use CPU only** selected on a Windows PC that has an NVIDIA GPU; verify the selected-device log reports CPU and the separation completes.
+- Verify the same CPU-only selection on a PC where CUDA is unavailable.
+- Confirm automatic mode continues to select the GPU after a successful self-test and remains blocked when CUDA is not ready.
+- Measure CPU processing time on a representative file and make sure the warning is clear.
+
+## Outstanding pre-existing acceptance focus: audio import preflight
 
 **Checklist area:** 3 — Audio importing and preflight checks
 **Status:** In progress. The single-file drag-and-drop implementation and its decision classifier are merged and passed Windows CI. An actual Windows desktop drag gesture still has not been exercised, so the P0 drag-and-drop checklist item remains open. Other real-device and end-to-end audio acceptance checks also remain.
@@ -106,4 +138,4 @@ GitHub Actions run [#78](https://github.com/blobbyofficial/deformer-studio/actio
 
 ## Checklist accounting
 
-The detailed product checklist contains **438 individual requirements**. **8 are checked**: native audio file picker, input existence/readability validation, corrupt/unsupported audio detection and its corrupt/zero-length input tests, selected filename/full-path display, decoded metadata display, mono-to-stereo explanation, and output disk-space preflight. Drag-and-drop code and decision handling are merged and CI-tested but remain unchecked pending actual Windows desktop interaction. All remaining requirements stay open until their acceptance criteria are verified.
+The detailed product checklist contains **439 individual requirements**. **8 are checked**: native audio file picker, input existence/readability validation, corrupt/unsupported audio detection and its corrupt/zero-length input tests, selected filename/full-path display, decoded metadata display, mono-to-stereo explanation, and output disk-space preflight. Drag-and-drop code and decision handling are merged and CI-tested but remain unchecked pending actual Windows desktop interaction. All remaining requirements stay open until their acceptance criteria are verified. The new CPU-only mode requirement remains unchecked until Windows CI and the manual acceptance checks above are complete.

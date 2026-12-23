@@ -185,6 +185,7 @@
 - [ ] **P0** Default to a conservative window batch size suitable for limited VRAM.
 - [ ] **P0** Catch out-of-memory errors and explain what happened.
 - [ ] **P1** Allow users to select the compute device when multiple supported devices are present.
+- [ ] **P1** Provide an explicit CPU-only inference choice that bypasses CUDA even when an NVIDIA GPU is detected.
 - [ ] **P1** Offer a simple quality/resource preset only when each preset maps to verified backend settings.
 - [ ] **P1** Expose overlap only with a clear explanation of its speed/memory/quality trade-off.
 - [ ] **P1** Expose batch size only with a warning that larger batches require more memory.
